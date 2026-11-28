@@ -42,10 +42,11 @@ const THRESHOLD = 0.05;
 // whatever the share: what a parser holds is the same on every run, to a
 // fraction of a byte.
 const HEAP_FLOOR = 2;
-// The heap project reads the heap after collecting it, and leaves every tier
-// of V8's above its interpreter out, which would compile code between two reads.
+// The heap project reads the heap after collecting it, leaves every tier of
+// V8's above its interpreter out, which would compile code between two reads,
+// and keeps the bytecode V8 would drop at a collection.
 /** @type {Record<Exclude<Project, 'build'>, string[]>} */
-const FLAGS = { sizes: [], times: [], heap: ['--expose-gc', '--max-opt=0'] };
+const FLAGS = { sizes: [], times: [], heap: ['--expose-gc', '--max-opt=0', '--no-flush-bytecode'] };
 
 const { values: args } = parseArgs({
   options: {
