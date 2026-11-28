@@ -1,3 +1,14 @@
+# 3.3.0
+Resolution through `@curly-message/parser` 3.2. The dependency floor moves to 3.2.0, so an install takes it. A message resolved again resolves some one and a half to three times as fast, one holding a placeholder resolves its first two times some 5% to 30% more slowly, plain text a quarter to a third faster, and a browser bundle of `parser()` grows by some 1 020 B gzipped.
+* **A parser keeps what it read off a message** once it has resolved the text twice — at most 1 024 messages and 131 072 characters of them, none longer than 8 192 — so a message `t` resolves a third time and after skips reading it. A parser that resolves more messages than that in turn reads each on every call, and pays some half a microsecond more per call than before. Plain text is never read. The payload, the props, the locale and the options are read on every call, and every call reports as the first one did.
+* **A message nesting inline defaults however deeply resolves.** One about 1 400 levels deep threw `RangeError` out of `parse` on Node 22; the walk now keeps its own stack and answers in time linear in the message.
+* **A kept option or default read outside its modifier's call is bounded.** A custom modifier that keeps its config, or code that reads from it anywhere but beneath that modifier's own call, gets at most 32 such reads producing text at once; the 33rd answers the empty string and reports nothing. **A chain of 33 or more such reads that resolved in full before now stops there.** A config read once `parse` has returned resolves nothing: it answers what a read during the call produced, or the empty string.
+* **A payload entry that refuses to list its keys takes its placeholder's fallback chain**, where it resolved to what its `toJSON` answered.
+* An option value or default read from inside its own production is refused at once, where it recursed until the stack ran out.
+* Props that refuse to be read report `unserializable-value` once per placeholder, and a `customModifiers` registry whose entries refuse to be read once per call; one serialization writes at most 536 870 888 code units on every runtime.
+* The README now describes the escaping a report's `text` and an `onSuspectValue` excerpt already had: that of the body of a JSON string, U+2028 and U+2029 included.
+* The format's conformance set runs at version 4.2, its bound on kept reads included.
+
 # 3.2.2
 Documentation only. The README's escaping rules link [`@sveltekit-i18n/extension-html`](https://github.com/sveltekit-i18n/extensions/tree/master/extension-html), which renders the markup a message carries: markup is text to the format, and inside an option value an entity's `;` is written `\;`, since it would end the option. The package is tested against `@sveltekit-i18n/base` 3.3.1; the peer range is unchanged. The package itself is unchanged.
 

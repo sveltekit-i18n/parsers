@@ -1,10 +1,11 @@
 // What `npm run bench` measures of this parser: one message per kind, in the
 // Curly Message Format. `n` makes each message distinct, and `output` is what
 // the parser must render, checked before anything is timed. The parser keeps
-// no compiled message, so a message parsed again costs what it did the first
-// time, less what the engine keeps of the string.
+// what it read off up to 1,024 messages once it has resolved each twice, so a
+// message parsed a third time skips the read; plain text is never kept.
 export default {
   options: {},
+  cached: 1_024,
   labels: {
     'plain text': {
       message: (n) => `Welcome back, visitor ${n}.`,
