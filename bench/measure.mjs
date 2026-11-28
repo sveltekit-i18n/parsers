@@ -5,7 +5,8 @@
 // parser from the tree it measures.
 //
 //   --project sizes|times|heap   what to measure; heap under `--expose-gc
-//                                --max-opt=0`, as run.mjs starts it
+//                                --max-opt=0 --no-flush-bytecode`, as
+//                                run.mjs starts it
 //   --tree <dir>                 the package root measured: its `dist/` and
 //                                `src/`
 //   --out <file>                 where the rows go
@@ -209,7 +210,9 @@ if (args.project === 'sizes') {
     // curve, so whatever is constant from the first point on cancels: the
     // module, the instance, the first read, and code compiled for a path
     // already run thousands of times, since `--max-opt=0` leaves every tier of
-    // V8's above its interpreter out: Sparkplug, Maglev and TurboFan. Nothing
+    // V8's above its interpreter out: Sparkplug, Maglev and TurboFan. Under
+    // `--no-flush-bytecode` V8 keeps the bytecode of code that ran once, which
+    // it would drop at a collection no point can foresee. Nothing
     // writes to a stream between two points: the first write to one allocates
     // its state, so each is written to here.
     process.stdout.write('');
@@ -225,7 +228,7 @@ if (args.project === 'sizes') {
     };
     /** @type {(from: number, to: number, count: number) => number} */
     const held = (from, to, count) => (heap[to] - heap[from]) / count;
-    // A pointer kept per message, per parse or per parser reads 8 B or more; a
+    // A pointer kept per message, per parse or per parser reads nearly 8 B; a
     // parser that keeps nothing more reads under 1 B.
     /** @type {(id: string, unit: string, value: number, most: number) => void} */
     const bounded = (id, unit, value, most) => {
@@ -241,7 +244,8 @@ if (args.project === 'sizes') {
     if (limit < 1_000) throw new Error(`The heap project measures a parser that keeps 1,000 messages or more; this one keeps ${n(limit)}.`);
     // Every label in turn, each message as wide as the next: one that gained a
     // digit would hold more than the one it evicts, a growth of no parser's.
-    const first = 10 ** String(6 * limit).length;
+    const last = 6 * limit + Math.max(4 * limit, 24_576);
+    const first = 10 ** String(last).length;
     const labelAt = (/** @type {number} */ index) => labels[index % labels.length];
     const messageAt = (/** @type {number} */ index) => labelAt(index).message(first + index);
     /** @type {(parser: ReturnType<typeof build>, from: number, to: number) => void} */
@@ -266,12 +270,16 @@ if (args.project === 'sizes') {
     bounded('JS heap held per parser built and dropped, from 200 to 600 parsers', 'B/parser', held(0, 1, 400), 4);
 
     // One parser through distinct messages: under its limit, what it keeps of
-    // each; past it, nothing more, since each message it keeps evicts one.
+    // each; past it, nothing more, since each message it keeps evicts one. A
+    // bounded cache still swings by what its tables hold at the moment, so the
+    // row past the limit spans 4 times the limit and 24,576 messages at least,
+    // over which a swing of tens of kilobytes stays under its bound while a
+    // pointer per message does not.
     // Each point ends a whole turn of the labels, so the messages kept at one
     // are of the same labels as at the next, and at least one turn past the
     // one before it.
     const parser = build();
-    const turns = [limit / 4, limit / 2, 2 * limit, 6 * limit].reduce((all, point) => [...all, Math.max(Math.round(point / labels.length), (all.at(-1) ?? -1) + 1)], /** @type {number[]} */ ([]));
+    const turns = [limit / 4, limit / 2, 6 * limit, last].reduce((all, point) => [...all, Math.max(Math.round(point / labels.length), (all.at(-1) ?? -1) + 1)], /** @type {number[]} */ ([]));
     const points = turns.map((turn) => labels.length * turn);
 
     points.forEach((point, i) => {
