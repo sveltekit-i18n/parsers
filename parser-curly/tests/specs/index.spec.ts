@@ -81,6 +81,21 @@ describe('parser', () => {
       { value: 'hit', locale: initLocale, props: {} },
     ]);
   });
+  it('resolves with the options `parser()` read, whatever changes in them afterwards', () => {
+    const value = 1234.56789;
+    const numberDefaults: Record<string, unknown> = { maximumFractionDigits: 4, useGrouping: false };
+    const customModifiers: Record<string, Modifier.T> = { test: ({ value }) => `${value}!` };
+    const options: Parser.Options = { onReport: null, modifierDefaults: { number: numberDefaults }, customModifiers };
+    const $t = localize<{ value?: number | string }>(initLocale, parser(options));
+    const before = [$t('common.number', { value }), $t('common.custom', { value: 'hit' })];
+
+    numberDefaults.maximumFractionDigits = 0;
+    customModifiers.test = () => 'replaced';
+    options.modifierDefaults = { number: { maximumFractionDigits: 1 } };
+
+    expect(before).toEqual([new Intl.NumberFormat(initLocale, { maximumFractionDigits: 4, useGrouping: false }).format(value), 'hit!']);
+    expect([$t('common.number', { value }), $t('common.custom', { value: 'hit' })]).toEqual(before);
+  });
   it('reads a wrapper entry through the tuple', () => {
     const $t = localize<{ value?: number | string }>(initLocale);
 
