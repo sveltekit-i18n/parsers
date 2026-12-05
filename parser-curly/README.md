@@ -368,6 +368,8 @@ The format prescribes no diagnostics channel, and neither does this package: `@c
 parser({ onReport: (report) => logger.warn(report.message, report) })
 ```
 
+[sveltekit-i18n](https://github.com/sveltekit-i18n/lib) states the channel in your place: from 3.5 it writes each report as one line, at `warn`, to a logger built from the config's `log` options, as the core's own diagnostics are, where earlier versions discarded them. Its `parserOptions.onReport` routes reports elsewhere, and `null` discards them.
+
 A `Report` carries:
 
 | Field | Meaning |
