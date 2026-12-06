@@ -1,11 +1,13 @@
 // What `npm run bench` measures of this parser: one message per kind, in
 // i18next's syntax. `n` makes each message distinct, and `output` is what the
 // parser must render, checked before anything is timed. i18next selects a
-// plural by key suffix, outside the message, so there is no plural label. The
+// plural and a context by key suffix, outside the message, so there is no
+// plural and no select label, which `absent` tells a table of every parser. The
 // parser keeps no compiled message, so a message parsed again costs what it did
 // the first time, less what the engine keeps of the string.
 export default {
   options: {},
+  absent: 'i18next selects a plural and a context by key suffix (`key_one`, `key_male`), outside the message, so it has no plural and no select label.',
   labels: {
     'plain text': {
       message: (n) => `Welcome back, visitor ${n}.`,

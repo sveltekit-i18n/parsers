@@ -176,6 +176,10 @@ npm install @sveltekit-i18n/parser-fluent
 - You want terms: a product name and its grammatical forms kept in one place per locale
 - You want selection on plural categories, exact numbers and strings, with a default variant
 
+### What each one costs
+
+[`BENCH.md`](./BENCH.md) measures the parsers beside each other, in one run on one machine: the size each adds to a browser bundle, the time of a parse and of an extraction per kind of message, and the heap a parser holds. Each is measured on a message written in its own format, so the figures are of a format and its implementation together.
+
 ## Using Parsers
 
 ### With sveltekit-i18n

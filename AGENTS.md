@@ -33,7 +33,7 @@ Official message parsers for the
   directory is a fully standalone npm package with its own `package.json`,
   lockfile, configs, tests, README, LICENSE, and CHANGELOG.
 - The root holds only `README.md`, this file, `CLAUDE.md`, `.gitignore`,
-  `.github/workflows/`, `contract/` and `bench/`.
+  `BENCH.md`, `.github/workflows/`, `contract/` and `bench/`.
 - **`contract/` is shared source.** It holds base's parser
   contract as a set of checks each package runs from its own
   `tests/specs/contract.spec.ts`. It resolves nothing — no types, no test
@@ -89,6 +89,23 @@ Official message parsers for the
   rounded down, so a process that shared the machine with a busy neighbour
   neither hides a change nor flags one. `publish.yml` writes the package's
   `BENCH.md` into the release commit.
+- **The root `BENCH.md` compares the parsers.** `node bench/run.mjs --all`,
+  from the repository root, measures every directory holding a
+  `bench/subject.mjs` in one run — the same projects and rows, each package
+  from its own directory, on its own install and subject, each sample starting
+  a package further on — and writes a table of parser by row, never a
+  verdict: a project of any package that fails fails the run, which then
+  writes nothing. A row is the same one in two packages by its id, or by the
+  name `measure.mjs` gives it across them (`across`) where the id carries a
+  count that follows the package's cache limit. A label a subject lacks reads
+  n/a, with the subject's `absent` as its note. Each parser measures a message
+  in its own format, so the file compares a format and its implementation
+  together, and its times only with each other. `bench-all.yml` runs it on
+  `master` after every `publish.yml` run that succeeded there, and by hand: one
+  job measures, without the app token, as it installs and runs every
+  package's dependencies, and a second one, which runs nothing of them,
+  commits the file to `master` with it. That commit touches `BENCH.md` alone,
+  which no workflow's `paths` name, so it starts no other run.
 
 ## Current state: v3 released from `master`
 
