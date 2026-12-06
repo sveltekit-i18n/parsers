@@ -19,7 +19,7 @@ import { gzipSync } from 'node:zlib';
 
 /**
  * @typedef {'size' | 'time' | 'heap'} Kind
- * @typedef {{ id: string; kind: Kind; unit: string; value: number; most?: number }} Row
+ * @typedef {{ id: string; kind: Kind; unit: string; value: number; most?: number; across?: string }} Row
  *
  * A message kind, written in the parser's own format.
  * @typedef {object} Label
@@ -36,6 +36,8 @@ import { gzipSync } from 'node:zlib';
  *   the rows name.
  * @property {number} [cached] How many compiled messages the parser keeps by
  *   default, if it keeps any; the heap project needs 1,000 or more.
+ * @property {string} [absent] Why a label the other packages measure is not
+ *   among `labels`, as a sentence: the note under a table of every parser.
  */
 
 const { values: args } = parseArgs({
@@ -64,9 +66,11 @@ const rows = [];
 /** @type {string[]} */
 const failures = [];
 
-/** @type {(id: string, kind: Kind, unit: string, value: number, most?: number) => void} */
-const record = (id, kind, unit, value, most) => {
-  rows.push({ id, kind, unit, value, most });
+// `across` names a row whose id carries a count of this package's own, so a
+// table of every parser reads it as one row; its limit is the heap project's.
+/** @type {(id: string, kind: Kind, unit: string, value: number, most?: number, across?: string) => void} */
+const record = (id, kind, unit, value, most, across) => {
+  rows.push({ id, kind, unit, value, most, across });
 };
 
 /** @type {(value: number) => string} */
@@ -230,9 +234,9 @@ if (args.project === 'sizes') {
     const held = (from, to, count) => (heap[to] - heap[from]) / count;
     // A pointer kept per message, per parse or per parser reads nearly 8 B; a
     // parser that keeps nothing more reads under 1 B.
-    /** @type {(id: string, unit: string, value: number, most: number) => void} */
-    const bounded = (id, unit, value, most) => {
-      record(id, 'heap', unit, value, most);
+    /** @type {(id: string, unit: string, value: number, most: number, across?: string) => void} */
+    const bounded = (id, unit, value, most, across) => {
+      record(id, 'heap', unit, value, most, across);
       if (!(value < most)) failures.push(`${id}: ${value} ${unit}, where it must stay under ${most}.`);
     };
 
@@ -286,8 +290,8 @@ if (args.project === 'sizes') {
       parseStream(parser, i ? points[i - 1] : 0, point);
       read(i);
     });
-    record(`JS heap held per message parsed, from ${n(points[0])} to ${n(points[1])} messages`, 'heap', 'B/message', held(0, 1, points[1] - points[0]));
-    bounded(`JS heap held per message parsed, from ${n(points[2])} to ${n(points[3])} messages`, 'B/message', held(2, 3, points[3] - points[2]), 4);
+    record(`JS heap held per message parsed, from ${n(points[0])} to ${n(points[1])} messages`, 'heap', 'B/message', held(0, 1, points[1] - points[0]), undefined, 'JS heap held per message parsed, short of the limit');
+    bounded(`JS heap held per message parsed, from ${n(points[2])} to ${n(points[3])} messages`, 'B/message', held(2, 3, points[3] - points[2]), 4, 'JS heap held per message parsed, far past the limit');
 
     // The last messages parsed, parsed again: a parser that keeps any still
     // keeps these.
@@ -301,7 +305,7 @@ if (args.project === 'sizes') {
     read(0);
     again(4 * limit);
     read(1);
-    bounded(`JS heap held per parse of a message parsed before, over ${n(4 * limit)} parses`, 'B/parse', held(0, 1, 4 * limit), 1);
+    bounded(`JS heap held per parse of a message parsed before, over ${n(4 * limit)} parses`, 'B/parse', held(0, 1, 4 * limit), 1, 'JS heap held per parse of a message parsed before');
 
     // The parser stays reachable through the last read, and still renders.
     check('parse after measuring', labelAt(recent).output(first + recent), parser.parse(hot[0], labelAt(recent).params, LOCALE, KEY));
