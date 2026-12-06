@@ -1,0 +1,113 @@
+name: Bench all
+
+# The root BENCH.md: every parser measured beside the others, on master, after
+# a release of one and by hand. A release commit is on master before its
+# publish run completes, so the run that follows measures it.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [NPM Publish]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# One at a time and none cancelled: each measures master as it starts, so the
+# last one to run is of the last release, and one that fails leaves the file
+# of the one before.
+concurrency:
+  group: bench-all
+  cancel-in-progress: false
+
+jobs:
+  # GITHUB_TOKEN only, read-only: this job installs and runs every package's
+  # dependencies, so it never holds the app token, which may push to master.
+  measure:
+    if: ${{ github.ref_name == github.event.repository.default_branch && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      bench: ${{ steps.bench.outputs.bench }}
+
+    steps:
+      # The branch as it is now, not as it was when a run ahead of this one
+      # held it back.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Without scripts: a package's only one sets up the git hooks.
+      - name: Install dependencies
+        run: |
+          for package in parser-*/; do
+            (cd "$package" && npm ci --ignore-scripts)
+          done
+
+      # The file reaches the job that commits it as an output: it is a few
+      # kilobytes of text.
+      - name: Bench
+        id: bench
+        run: |
+          node bench/run.mjs --all
+          cat BENCH.md >> "$GITHUB_STEP_SUMMARY"
+          echo "bench=$(base64 --wrap=0 BENCH.md)" >> "$GITHUB_OUTPUT"
+
+  # Runs nothing of the packages: it writes the file the job above measured
+  # and pushes it.
+  commit:
+    needs: measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # The commit lands on a protected branch; the app is on the bypass
+      # allowlist, GITHUB_TOKEN is not.
+      - name: Mint app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ steps.app-token.outputs.token }}
+
+      # The commit changes BENCH.md alone, which the `paths` of no workflow
+      # name, so it starts no run. A branch that moved meanwhile is rebased
+      # onto: no other commit writes this file.
+      - name: Commit BENCH.md
+        env:
+          BENCH: ${{ needs.measure.outputs.bench }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          printf '%s' "$BENCH" | base64 --decode > BENCH.md
+          if ! [ -s BENCH.md ]; then
+            echo 'The measuring job handed over no BENCH.md.'
+            exit 1
+          fi
+          git add BENCH.md
+          if git diff --cached --quiet; then
+            echo 'BENCH.md is as it was.'
+            exit 0
+          fi
+          git config --local user.name '${{ steps.app-token.outputs.app-slug }}[bot]'
+          git config --local user.email '${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com'
+          git commit -m 'chore(bench): compare the parsers'
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            git pull --rebase origin "$BRANCH"
+          done
+          echo "$BRANCH kept moving: BENCH.md is not pushed."
+          exit 1

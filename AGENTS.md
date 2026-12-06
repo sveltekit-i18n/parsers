@@ -100,7 +100,12 @@ Official message parsers for the
   count that follows the package's cache limit. A label a subject lacks reads
   n/a, with the subject's `absent` as its note. Each parser measures a message
   in its own format, so the file compares a format and its implementation
-  together, and its times only with each other.
+  together, and its times only with each other. `bench-all.yml` runs it on
+  `master` after every `publish.yml` run that succeeded there, and by hand: one
+  job measures, without the app token, as it installs and runs every
+  package's dependencies, and a second one, which runs nothing of them,
+  commits the file to `master` with it. That commit touches `BENCH.md` alone,
+  which no workflow's `paths` name, so it starts no other run.
 
 ## Current state: v3 released from `master`
 
