@@ -2,12 +2,17 @@
 // Curly Message Format. `n` makes each message distinct, and `output` is what
 // the parser must render, checked before anything is timed. The parser keeps
 // what it read off a message once it has resolved it twice, so a message
-// parsed a third time skips the read; plain text is never kept. It keeps 22 MiB
-// as it counts them, some 10,000 typical messages: of these labels' messages,
-// from some 10,700 (select) to 20,600 (one placeholder).
+// parsed a third time skips the read; plain text is never kept. A plural
+// counts what it selects by from its third resolution on, so a message is
+// parsed three times before the parser holds all it keeps of it. It keeps
+// 22 MiB as it counts them, some 10,000 typical messages: of these labels'
+// messages, from some 10,800 (select) to 20,600 (one placeholder), which
+// 22,000 of each take past the limit.
 export default {
   options: {},
   cached: 10_000,
+  parses: 3,
+  filled: 22_000,
   labels: {
     'plain text': {
       message: (n) => `Welcome back, visitor ${n}.`,

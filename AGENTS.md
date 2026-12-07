@@ -76,7 +76,11 @@ Official message parsers for the
   per parser built and dropped, per distinct message under and past the
   parser's cache limit (the subject's `cached`, else 10,000, and 1,000 at
   least, from which a one-off allocation stays under the bounds), and per parse of
-  a message parsed before. Its messages take every label in turn, flat as a
+  a message parsed before. Each of its messages is parsed the subject's
+  `parses` times in a row, 1 by default, as is each message that fills a
+  parser past its limit before its first parses are timed (the subject's
+  `filled`, else `cached`): a parser that keeps a message only once it has
+  met it again would otherwise keep none. Its messages take every label in turn, flat as a
   catalogue delivers them and of one width, since a message that gains a digit
   holds more than the one it evicts, and each point ends a whole turn of the
   labels, so a parser keeps the same labels at each; what ICU allocates for an
