@@ -36,6 +36,12 @@ import { gzipSync } from 'node:zlib';
  *   the rows name.
  * @property {number} [cached] How many compiled messages the parser keeps by
  *   default, if it keeps any; the heap project needs 1,000 or more.
+ * @property {number} [parses] How many times the parser resolves a message
+ *   before it holds all it keeps of it, 1 by default: each message the cache
+ *   rows count is parsed that often in a row.
+ * @property {number} [filled] How many distinct messages of any one label take
+ *   the parser past its limit, `cached` by default: a parser that counts what
+ *   it keeps in bytes keeps more of a short message.
  * @property {string} [absent] Why a label the other packages measure is not
  *   among `labels`, as a sentence: the note under a table of every parser.
  */
@@ -191,6 +197,7 @@ if (args.project === 'sizes') {
   const options = { ...subject.options, onReport: () => { reports += 1; } };
   const build = () => factory(options);
   const extract = extractParamsFactory(subject.options);
+  const parses = subject.parses ?? 1;
 
   // A parser fails soft: a message it cannot render comes back raw and is
   // reported, faster than one it renders. So every label is checked before it
@@ -255,7 +262,9 @@ if (args.project === 'sizes') {
     /** @type {(parser: ReturnType<typeof build>, from: number, to: number) => void} */
     const parseStream = (parser, from, to) => {
       for (let start = from; start < to; start += 1_000) {
-        messages(Math.min(1_000, to - start), (i) => messageAt(start + i)).forEach((message, i) => parser.parse(message, labelAt(start + i).params, LOCALE, KEY));
+        messages(Math.min(1_000, to - start), (i) => messageAt(start + i)).forEach((message, i) => {
+          for (let parse = 0; parse < parses; parse++) parser.parse(message, labelAt(start + i).params, LOCALE, KEY);
+        });
       }
     };
 
@@ -324,9 +333,13 @@ if (args.project === 'sizes') {
       const parser = build();
       const again = build();
 
-      // A parser that keeps compiled messages is filled first, so each message
-      // timed also evicts one, as in an app past its limit.
-      for (let i = 0; i < (subject.cached ?? 0); i++) parser.parse(message(-1 - i), params, LOCALE, KEY);
+      // A parser that keeps compiled messages is filled past its limit first,
+      // each message parsed as often as it takes the parser to keep it, as in
+      // an app past its limit: a message timed meets a full cache, and evicts
+      // a message from it where the parser keeps one from its first parse.
+      for (let i = 0; i < (subject.cached === undefined ? 0 : subject.filled ?? subject.cached); i++) {
+        for (let parse = 0; parse < parses; parse++) parser.parse(message(-1 - i), params, LOCALE, KEY);
+      }
       record(`parse, ${label}, a message parsed for the first time`, 'time', 'µs', micro((i) => parser.parse(fresh[i], params, LOCALE, KEY), inner));
       record(`parse, ${label}, the same message again`, 'time', 'µs', micro(() => again.parse(same, params, LOCALE, KEY)));
       record(`extractParams, ${label}`, 'time', 'µs', micro(() => extract(same)));
