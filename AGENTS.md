@@ -98,8 +98,10 @@ Official message parsers for the
   `bench/subject.mjs` in one run — the same projects and rows, each package
   from its own directory, on its own install and subject, each sample starting
   a package further on — and writes a table of parser by row, never a
-  verdict: a project of any package that fails fails the run, which then
-  writes nothing. A row is the same one in two packages by its id, or by the
+  verdict beyond the lowest median of each time row, in bold italics, beside
+  any that reads the same, and a last row counting each parser's, of the rows
+  it measured: a project of any package that fails fails the run,
+  which then writes nothing. A row is the same one in two packages by its id, or by the
   name `measure.mjs` gives it across them (`across`) where the id carries a
   count that follows the package's cache limit. A label a subject lacks reads
   n/a, with the subject's `absent` as its note. Each parser measures a message

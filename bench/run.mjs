@@ -294,8 +294,18 @@ if (args.all) {
   /** @type {Record<Kind, string>} */
   const NOTES = {
     size: '',
-    time: `${cells} A message parsed for the first time also evicts one from a parser that keeps compiled messages, and the catalogue takes a parser's own labels in turn, so one with fewer labels reads fewer kinds of message.`,
+    time: `${cells} The lowest median of a row is in bold italics, beside any that reads the same, and the last row counts each parser's. A message parsed for the first time also evicts one from a parser that keeps compiled messages, and the catalogue takes a parser's own labels in turn, so one with fewer labels reads fewer kinds of message.`,
     heap: `${cells} The limit of a row is the count of compiled messages a parser keeps, in the table above, and 10,000 for one that keeps none.`,
+  };
+
+  // Whether each package's cell of a row holds the lowest median, as it reads.
+  /** @type {(row: string) => boolean[]} */
+  const fastest = (row) => {
+    const entries = subjects.map((subject) => across[subject].get(row));
+    const medians = entries.map((entry) => (entry ? median(entry.values) : Infinity));
+    const best = entries[medians.indexOf(Math.min(...medians))];
+
+    return entries.map((entry) => Boolean(entry) && value(entry) === value(best));
   };
 
   /** @type {(kind: Kind) => string[]} */
@@ -311,7 +321,12 @@ if (args.all) {
       '',
       `| Row | ${subjects.join(' | ')} |`,
       `| --- | ${subjects.map(() => '---:').join(' | ')} |`,
-      ...rows.map((row) => `| ${cell(row)} | ${subjects.map((subject) => figure(across[subject].get(row))).join(' | ')} |`),
+      ...rows.map((row) => {
+        const wins = kind === 'time' ? fastest(row) : [];
+
+        return `| ${cell(row)} | ${subjects.map((subject, index) => (wins[index] ? `***${figure(across[subject].get(row))}***` : figure(across[subject].get(row)))).join(' | ')} |`;
+      }),
+      ...(kind === 'time' ? [`| fastest, of the rows measured | ${subjects.map((subject, index) => `${rows.filter((row) => fastest(row)[index]).length} of ${rows.filter((row) => across[subject].has(row)).length}`).join(' | ')} |`] : []),
       '',
       ...lacking.flatMap((subject) => [`n/a under \`${subject}\`: ${subjectOf[subject].absent ?? 'its subject has no message of that kind.'}`, '']),
     ];
