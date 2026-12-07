@@ -1,11 +1,13 @@
 // What `npm run bench` measures of this parser: one message per kind, in the
 // Curly Message Format. `n` makes each message distinct, and `output` is what
 // the parser must render, checked before anything is timed. The parser keeps
-// what it read off up to 1,024 messages once it has resolved each twice, so a
-// message parsed a third time skips the read; plain text is never kept.
+// what it read off a message once it has resolved it twice, so a message
+// parsed a third time skips the read; plain text is never kept. It keeps 22 MiB
+// as it counts them, some 10,000 typical messages: of these labels' messages,
+// from some 10,700 (select) to 20,600 (one placeholder).
 export default {
   options: {},
-  cached: 1_024,
+  cached: 10_000,
   labels: {
     'plain text': {
       message: (n) => `Welcome back, visitor ${n}.`,
