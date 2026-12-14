@@ -25,5 +25,9 @@
     "./tests",
     "./*.js",
     "./*.ts"
+  ],
+  // A program of its own, over the build: `npm run typecheck:shipped`.
+  "exclude": [
+    "./tests/types"
   ]
 }

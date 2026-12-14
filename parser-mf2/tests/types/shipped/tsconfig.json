@@ -1,0 +1,14 @@
+// The shipped declarations, compiled as a consumer's program compiles them:
+// by the package's name, through `exports`, at `skipLibCheck: false`.
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2022",
+    "strict": true,
+    "skipLibCheck": false,
+    "types": [],
+    "noEmit": true
+  },
+  "files": ["./index.ts"]
+}

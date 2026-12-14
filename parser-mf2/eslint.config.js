@@ -7,6 +7,8 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   // Build outputs; node_modules is ignored by default.
   { ignores: ['**/dist/', '**/lib/'] },
+  // A program of its own, over the build: `npm run typecheck:shipped`.
+  { ignores: ['tests/types/'] },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
