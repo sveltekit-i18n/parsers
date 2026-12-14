@@ -5,6 +5,9 @@
     "noUnusedLocals": true,
     "removeComments": true,
     "outDir": "lib",
+    // The specs reach ../contract: TypeScript 6 roots a program at its
+    // tsconfig's directory unless told otherwise.
+    "rootDir": "..",
     "sourceMap": false,
     "strict": true,
     // Declaration files of build tooling (tsup, vitest) target newer lib
