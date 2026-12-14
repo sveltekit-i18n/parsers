@@ -131,9 +131,15 @@ Official message parsers for the
   runtime), formatting each message as a pattern of its own, and extracts
   through the syntax tree that runtime compiles, never through
   `@fluent/syntax`, so extraction reads what the runtime formats. All build
-  with tsup and test with vitest, and all run that suite on Node, Bun and
-  Deno — no package reaches for a runtime API, and the extra legs exist to
-  keep that true.
+  with tsup and test with vitest, and all run that suite on Node (22, 24 and
+  26), Bun and Deno — no package reaches for a runtime API, and the extra legs
+  exist to keep that true — and on TypeScript 6 and 7 beside the lockfile's;
+  7, without a compiler API, only typechecks, on a build made with the
+  lockfile's. `npm test` and that leg also compile the build's
+  declarations as a consumer's program does (`npm run typecheck:shipped`:
+  `tests/types/shipped/`, importing the package by its name through
+  `exports`, at `skipLibCheck: false`, a program of its own outside
+  `typecheck` and ESLint), since the type tests compile `src`.
 - **`1.x` is a frozen snapshot** of the published v1 line. It receives nothing
   unless a critical v1 fix is explicitly requested. `parser-curly` carries none
   of that history: it starts at 3.0.0, and `@sveltekit-i18n/parser-default` on
