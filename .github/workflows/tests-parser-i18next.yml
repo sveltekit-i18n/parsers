@@ -2,13 +2,15 @@ name: i18next parser tests
 
 on:
   push:
+    branches:
+      - master
     paths:
       - parser-i18next/**
       - contract/**
       - .github/workflows/tests-parser-i18next.yml
       - .github/workflows/tests.yml
   pull_request:
-    types: [opened,reopened,synchronize]
+    types: [opened,reopened,synchronize,ready_for_review]
     paths:
       - parser-i18next/**
       - contract/**

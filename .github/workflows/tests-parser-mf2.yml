@@ -2,13 +2,15 @@ name: MF2 parser tests
 
 on:
   push:
+    branches:
+      - master
     paths:
       - parser-mf2/**
       - contract/**
       - .github/workflows/tests-parser-mf2.yml
       - .github/workflows/tests.yml
   pull_request:
-    types: [opened,reopened,synchronize]
+    types: [opened,reopened,synchronize,ready_for_review]
     paths:
       - parser-mf2/**
       - contract/**
