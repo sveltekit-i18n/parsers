@@ -5,7 +5,7 @@ import type { Formats } from 'intl-messageformat';
 // `Options`, which `Parser.Options` then shadows.
 type IntlMessageFormatOptions = import('intl-messageformat').Options;
 
-export module Parser {
+export namespace Parser {
   export type PayloadDefault = Record<string, any>;
 
   export type Payload<T = PayloadDefault> = T;
