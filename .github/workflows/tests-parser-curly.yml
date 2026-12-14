@@ -2,13 +2,15 @@ name: Curly parser tests
 
 on:
   push:
+    branches:
+      - master
     paths:
       - parser-curly/**
       - contract/**
       - .github/workflows/tests-parser-curly.yml
       - .github/workflows/tests.yml
   pull_request:
-    types: [opened,reopened,synchronize]
+    types: [opened,reopened,synchronize,ready_for_review]
     paths:
       - parser-curly/**
       - contract/**

@@ -2,13 +2,15 @@ name: Fluent parser tests
 
 on:
   push:
+    branches:
+      - master
     paths:
       - parser-fluent/**
       - contract/**
       - .github/workflows/tests-parser-fluent.yml
       - .github/workflows/tests.yml
   pull_request:
-    types: [opened,reopened,synchronize]
+    types: [opened,reopened,synchronize,ready_for_review]
     paths:
       - parser-fluent/**
       - contract/**

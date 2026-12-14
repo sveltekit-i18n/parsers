@@ -2,13 +2,15 @@ name: ICU parser tests
 
 on:
   push:
+    branches:
+      - master
     paths:
       - parser-icu/**
       - contract/**
       - .github/workflows/tests-parser-icu.yml
       - .github/workflows/tests.yml
   pull_request:
-    types: [opened,reopened,synchronize]
+    types: [opened,reopened,synchronize,ready_for_review]
     paths:
       - parser-icu/**
       - contract/**
