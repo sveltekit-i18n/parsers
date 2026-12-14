@@ -31,7 +31,13 @@ export namespace Parser {
 
   export type OnSuspectValue = CurlyParser.OnSuspectValue;
 
-  export type PayloadDefault = CurlyParser.PayloadDefault;
+  /**
+   * The payload every message takes: `default`, the fallback for every key the
+   * payload does not carry. Mapped over the format's own type rather than
+   * aliased to it, so a declaration that names it names this package, which an
+   * app depending on this package can always reach.
+   */
+  export type PayloadDefault = { [K in keyof CurlyParser.PayloadDefault]: CurlyParser.PayloadDefault[K] };
 
   export type Payload<T = any, Props = Modifier.DefaultProps> = CurlyParser.Payload<T, Props>;
 

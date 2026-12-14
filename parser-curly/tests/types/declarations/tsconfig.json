@@ -1,0 +1,18 @@
+// The declarations an app emits for an instance it exports: what they name
+// must resolve from the app, which under pnpm reaches this package and the
+// core alone, never `@curly-message/parser`.
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2022",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": [],
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "./out"
+  },
+  "files": ["./index.ts"]
+}
