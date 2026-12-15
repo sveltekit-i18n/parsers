@@ -159,7 +159,10 @@ Official message parsers for the
   prereleases.
 - **A `parser-curly` release means a `sveltekit-i18n` release**, which pins
   it exactly: plan them as one release (base's §4, *Releases*), this package
-  first. Each package's `README.md` is its npm page, so it describes the
+  first. A parser is published after `base` and before the extensions, whose
+  tests install it: once `base` is released, the parser's `devDependencies`
+  and lockfile move to it before the parser's publish, even when the
+  parser needs nothing that version brings. Each package's `README.md` is its npm page, so it describes the
   version being published, leaves out nothing it or the family brings, and
   each of its links resolves.
 - **`publish.yml` releases one package per run**, by trusted publishing,
