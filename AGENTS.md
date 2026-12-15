@@ -133,8 +133,8 @@ Official message parsers for the
   `@fluent/syntax`, so extraction reads what the runtime formats. All build
   with tsup and test with vitest. `tests.yml` runs each package through the
   family's matrix, base's reusable `matrix.yml`: the suite on Node 22, 24 and
-  26 on Linux, 24 on macOS and 26 on Windows (on every event but a draft
-  pull request), on Bun and on Deno — no package
+  26 on Linux, 24 on macOS and 26 on Windows (on a push to `master` and on a
+  release, never on a pull request), on Bun and on Deno — no package
   reaches for a runtime API, and the extra legs exist to keep that true — and
   on TypeScript 6 and 7 beside the lockfile's, on Linux; 7, without a compiler
   API, only typechecks, on a build made with the lockfile's, and does so on
