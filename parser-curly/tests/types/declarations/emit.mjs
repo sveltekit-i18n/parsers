@@ -28,7 +28,7 @@ try {
   const emitted = readFileSync(join(app, 'out', 'index.d.ts'), 'utf8');
   const named = new Set([...emitted.matchAll(/import\("([^"]+)"/g)].map(([, specifier]) => specifier));
   const failures = [
-    !emitted.includes('import("@sveltekit-i18n/parser-curly").Parser.PayloadDefault') && 'the payload default is not named through @sveltekit-i18n/parser-curly',
+    !emitted.includes('import("@sveltekit-i18n/parser-curly").FormatParser.PayloadDefault') && 'the payload default is not named through @sveltekit-i18n/parser-curly',
     ...[...named].filter((specifier) => specifier !== '@sveltekit-i18n/parser-curly').map((specifier) => `a type is named through ${specifier}`),
   ].filter(Boolean);
 
