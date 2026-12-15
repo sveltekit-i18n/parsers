@@ -29,6 +29,7 @@ try {
   const named = new Set([...emitted.matchAll(/import\("([^"]+)"/g)].map(([, specifier]) => specifier));
   const failures = [
     !emitted.includes('import("@sveltekit-i18n/parser-curly").FormatParser.PayloadDefault') && 'the payload default is not named through @sveltekit-i18n/parser-curly',
+    /(?<!Format)Parser\.PayloadDefault/.test(emitted) && 'the payload default is named as a type of this package, not as the format\'s',
     ...[...named].filter((specifier) => specifier !== '@sveltekit-i18n/parser-curly').map((specifier) => `a type is named through ${specifier}`),
   ].filter(Boolean);
 
