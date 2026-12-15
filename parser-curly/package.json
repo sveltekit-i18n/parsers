@@ -21,7 +21,7 @@
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "typecheck:shipped": "tsc -p tests/types/shipped",
-    "typecheck:declarations": "tsc -p tests/types/declarations && node tests/types/declarations/check.mjs",
+    "typecheck:declarations": "node tests/types/declarations/emit.mjs",
     "pretest": "npm run build && npm run typecheck && npm run typecheck:shipped && npm run typecheck:declarations",
     "test": "vitest run",
     "bench": "node ../bench/run.mjs",
