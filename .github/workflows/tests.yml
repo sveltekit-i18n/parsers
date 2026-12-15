@@ -11,6 +11,10 @@ on:
 jobs:
   # The legs are the family's matrix, described once in base's `matrix.yml`.
   Tests:
+    # The automation app pushes nothing here but the release commit of
+    # `publish.yml`, which changes only the version and BENCH.md, on the
+    # commit its `tests` job ran this on.
+    if: github.event_name != 'push' || github.actor != 'automation-for-actions[bot]'
     uses: sveltekit-i18n/base/.github/workflows/matrix.yml@master
     with:
       working-directory: ${{ inputs.package }}
