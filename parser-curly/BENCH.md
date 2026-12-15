@@ -1,6 +1,6 @@
 # Benchmark
 
-What `npm run bench` measured on `@sveltekit-i18n/parser-curly` 3.3.2, written by the release that published it. A pull request compares its branch with its base in a comment; this file keeps the figures of each release beside its code.
+What `npm run bench` measured on `@sveltekit-i18n/parser-curly` 3.3.3, written by the release that published it. A pull request compares its branch with its base in a comment; this file keeps the figures of each release beside its code.
 
 Node v24.22.3, linux x64; times are medians of 11 processes, each the median of its rounds, and heap held is the median of as many processes again, each giving one reading per row. A spread leaves out a quarter of a row's samples, rounded down, at each end. Sizes include the parser's dependencies. Heap held is the JavaScript heap: what ICU allocates for an `Intl` object is outside it.
 Dependencies: @curly-message/parser 4.1.0.
@@ -22,26 +22,26 @@ Microseconds and milliseconds, of one machine at one time: compare them only wit
 
 | Row | Median | Spread |
 | --- | ---: | --- |
-| parser(options) | 0.244 µs | 0.234 µs to 0.254 µs |
-| parse, plain text, a message parsed for the first time | 0.167 µs | 0.166 µs to 0.168 µs |
-| parse, plain text, the same message again | 0.169 µs | 0.168 µs to 0.172 µs |
-| extractParams, plain text | 0.288 µs | 0.285 µs to 0.46 µs |
-| parse, one placeholder, a message parsed for the first time | 4 µs | 3.94 µs to 4.87 µs |
-| parse, one placeholder, the same message again | 0.398 µs | 0.385 µs to 0.412 µs |
-| extractParams, one placeholder | 1.86 µs | 1.24 µs to 1.99 µs |
-| parse, plural, a message parsed for the first time | 4.5 µs | 4.46 µs to 4.54 µs |
-| parse, plural, the same message again | 1.39 µs | 1.38 µs to 1.41 µs |
-| extractParams, plural | 3.36 µs | 3.34 µs to 3.43 µs |
-| parse, select, a message parsed for the first time | 3.33 µs | 3.27 µs to 3.35 µs |
-| parse, select, the same message again | 0.421 µs | 0.408 µs to 0.432 µs |
-| extractParams, select | 2.98 µs | 2.97 µs to 3 µs |
-| parse, number, a message parsed for the first time | 3.37 µs | 3.33 µs to 3.41 µs |
-| parse, number, the same message again | 1.7 µs | 1.7 µs to 1.72 µs |
-| extractParams, number | 1.68 µs | 1.66 µs to 1.69 µs |
-| parse, date, a message parsed for the first time | 3.39 µs | 3.35 µs to 3.48 µs |
-| parse, date, the same message again | 1.89 µs | 1.88 µs to 1.9 µs |
-| extractParams, date | 1.58 µs | 1.57 µs to 1.6 µs |
-| extractParams over a catalogue of 10,000 messages | 18 ms | 17.9 ms to 18.1 ms |
+| parser(options) | 0.249 µs | 0.235 µs to 0.264 µs |
+| parse, plain text, a message parsed for the first time | 0.164 µs | 0.152 µs to 0.172 µs |
+| parse, plain text, the same message again | 0.15 µs | 0.142 µs to 0.161 µs |
+| extractParams, plain text | 0.26 µs | 0.255 µs to 0.439 µs |
+| parse, one placeholder, a message parsed for the first time | 2.93 µs | 2.82 µs to 3.91 µs |
+| parse, one placeholder, the same message again | 0.391 µs | 0.372 µs to 0.448 µs |
+| extractParams, one placeholder | 1.65 µs | 1.41 µs to 1.72 µs |
+| parse, plural, a message parsed for the first time | 3.85 µs | 3.6 µs to 3.91 µs |
+| parse, plural, the same message again | 1.08 µs | 1.04 µs to 1.11 µs |
+| extractParams, plural | 3.01 µs | 2.94 µs to 3.11 µs |
+| parse, select, a message parsed for the first time | 2.9 µs | 2.79 µs to 2.95 µs |
+| parse, select, the same message again | 0.407 µs | 0.398 µs to 0.41 µs |
+| extractParams, select | 2.7 µs | 2.69 µs to 2.8 µs |
+| parse, number, a message parsed for the first time | 2.8 µs | 2.67 µs to 2.92 µs |
+| parse, number, the same message again | 1.36 µs | 1.33 µs to 1.38 µs |
+| extractParams, number | 1.54 µs | 1.51 µs to 1.59 µs |
+| parse, date, a message parsed for the first time | 2.79 µs | 2.54 µs to 2.87 µs |
+| parse, date, the same message again | 1.49 µs | 1.47 µs to 1.55 µs |
+| extractParams, date | 1.33 µs | 1.3 µs to 1.38 µs |
+| extractParams over a catalogue of 10,000 messages | 15.1 ms | 14.7 ms to 15.6 ms |
 
 ## Heap
 
