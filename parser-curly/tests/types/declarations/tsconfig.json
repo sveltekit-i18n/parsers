@@ -1,6 +1,7 @@
-// The declarations an app emits for an instance it exports: what they name
-// must resolve from the app, which under pnpm reaches this package and the
-// core alone, never `@curly-message/parser`.
+// The declarations an app emits for a parser, a payload and the option types
+// it exports: what they name must resolve from an app that depends on this
+// package alone, as under pnpm, never through `@curly-message/parser`.
+// `emit.mjs` compiles it in such an app.
 {
   "compilerOptions": {
     "module": "nodenext",
