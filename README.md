@@ -6,6 +6,8 @@ Message parsers for [sveltekit-i18n](https://github.com/sveltekit-i18n/lib). The
 
 ### [@sveltekit-i18n/parser-curly](./parser-curly)
 
+[![npm version](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-curly.svg)](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-curly) [![Tests](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-curly.yml/badge.svg)](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-curly.yml)
+
 The [Curly Message Format](https://curlymessage.dev) — placeholders, defaults, modifiers, comparisons and plural selection in double curly braces — resolved by [`@curly-message/parser`](https://github.com/curly-message/parsers), the format's reference implementation.
 
 ```bash
@@ -37,6 +39,8 @@ npm install @sveltekit-i18n/parser-curly
 
 ### [@sveltekit-i18n/parser-icu](./parser-icu)
 
+[![npm version](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-icu.svg)](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-icu) [![Tests](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-icu.yml/badge.svg)](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-icu.yml)
+
 ICU message format parser powered by [`intl-messageformat`](https://www.npmjs.com/package/intl-messageformat).
 
 ```bash
@@ -63,6 +67,8 @@ npm install @sveltekit-i18n/parser-icu
 [📖 Full documentation](./parser-icu/README.md)
 
 ### [@sveltekit-i18n/parser-mf2](./parser-mf2)
+
+[![npm version](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-mf2.svg)](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-mf2) [![Tests](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-mf2.yml/badge.svg)](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-mf2.yml)
 
 [Unicode MessageFormat 2](https://unicode.org/reports/tr35/tr35-messageFormat.html) parser powered by [`messageformat`](https://github.com/messageformat/messageformat), the format's reference implementation.
 
@@ -91,6 +97,8 @@ npm install @sveltekit-i18n/parser-mf2
 
 ### [@sveltekit-i18n/parser-i18next](./parser-i18next)
 
+[![npm version](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-i18next.svg)](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-i18next) [![Tests](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-i18next.yml/badge.svg)](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-i18next.yml)
+
 The [i18next](https://www.i18next.com) interpolation and formatting syntax, for translation files that already exist in it — an adapter over `i18next` itself, so a message renders as it did there.
 
 ```bash
@@ -118,6 +126,8 @@ npm install @sveltekit-i18n/parser-i18next
 [📖 Full documentation](./parser-i18next/README.md)
 
 ### [@sveltekit-i18n/parser-fluent](./parser-fluent)
+
+[![npm version](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-fluent.svg)](https://badge.fury.io/js/@sveltekit-i18n%2Fparser-fluent) [![Tests](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-fluent.yml/badge.svg)](https://github.com/sveltekit-i18n/parsers/actions/workflows/tests-parser-fluent.yml)
 
 [Fluent](https://projectfluent.org), Mozilla's localization system, formatted by [`@fluent/bundle`](https://github.com/projectfluent/fluent.js/tree/main/fluent-bundle), its JavaScript runtime.
 
