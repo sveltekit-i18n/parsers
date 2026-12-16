@@ -1,0 +1,22 @@
+name: ICU parser platforms
+
+# The macOS and Windows smoke tests of a push to master, run apart from
+# `tests-parser-icu.yml`: GitHub cancels a macOS job it finds no runner for,
+# which must not turn its badge red. A release runs them in its `tests` job.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - parser-icu/**
+      - contract/**
+      - .github/workflows/platforms-parser-icu.yml
+      - .github/workflows/tests.yml
+  workflow_dispatch:
+
+jobs:
+  platforms:
+    uses: ./.github/workflows/tests.yml
+    with:
+      package: parser-icu
+      legs: platforms

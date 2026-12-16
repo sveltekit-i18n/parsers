@@ -7,6 +7,10 @@ on:
         description: 'Package directory to test'
         required: true
         type: string
+      # `platforms` from `platforms.yml`; a release runs every leg.
+      legs:
+        type: string
+        required: false
 
 jobs:
   # The legs are the family's matrix, described once in base's `matrix.yml`.
@@ -17,6 +21,7 @@ jobs:
     if: github.event_name != 'push' || github.actor != 'automation-for-actions[bot]'
     uses: sveltekit-i18n/base/.github/workflows/matrix.yml@master
     with:
+      legs: ${{ inputs.legs || (github.event_name == 'push' && 'linux') || 'all' }}
       working-directory: ${{ inputs.package }}
       test: npm run test
       # The TypeScript an app compiles the shipped declarations with: SvelteKit

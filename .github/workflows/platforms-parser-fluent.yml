@@ -1,0 +1,22 @@
+name: Fluent parser platforms
+
+# The macOS and Windows smoke tests of a push to master, run apart from
+# `tests-parser-fluent.yml`: GitHub cancels a macOS job it finds no runner for,
+# which must not turn its badge red. A release runs them in its `tests` job.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - parser-fluent/**
+      - contract/**
+      - .github/workflows/platforms-parser-fluent.yml
+      - .github/workflows/tests.yml
+  workflow_dispatch:
+
+jobs:
+  platforms:
+    uses: ./.github/workflows/tests.yml
+    with:
+      package: parser-fluent
+      legs: platforms
