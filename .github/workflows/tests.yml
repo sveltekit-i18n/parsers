@@ -30,6 +30,8 @@ jobs:
       # parser-curly's `typecheck:declarations`, which checks what an app's
       # emitted declarations name.
       typescript-7: npm run typecheck && npm run typecheck:shipped && npm run --if-present typecheck:declarations
+      # On macOS and Windows, after the build: one basic pass of the suite.
+      smoke: npx vitest run tests/specs/index.spec.ts
       # The parsers declare no runtime API of their own, so these legs exist
       # to keep that true. `bun x` resolves the binary but runs it on Node;
       # `--bun` is what puts the suite on Bun's own runtime. Deno reaches an
