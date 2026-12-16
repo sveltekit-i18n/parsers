@@ -133,12 +133,12 @@ Official message parsers for the
   `@fluent/syntax`, so extraction reads what the runtime formats. All build
   with tsup and test with vitest. `tests.yml` runs each package through the
   family's matrix, base's reusable `matrix.yml`: the suite on Node 22, 24 and
-  26 on Linux, 24 on macOS and 26 on Windows (on a push to `master` and on a
-  release, never on a pull request), on Bun and on Deno — no package
-  reaches for a runtime API, and the extra legs exist to keep that true — and
+  26 on Linux and on Bun and on Deno — no package reaches for a runtime API,
+  and the extra legs exist to keep that true —; a smoke test on macOS and on
+  Windows, on Node 24: the build and `tests/specs/index.spec.ts` (on a push to
+  `master` and on a release, never on a pull request); and
   on TypeScript 6 and 7 beside the lockfile's, on Linux; 7, without a compiler
-  API, only typechecks, on a build made with the lockfile's, and does so on
-  Windows too, after the suite. `npm test` and that leg also compile the build's
+  API, only typechecks, on a build made with the lockfile's. `npm test` and that leg also compile the build's
   declarations as a consumer's program does (`npm run typecheck:shipped`:
   `tests/types/shipped/`, importing the package by its name through
   `exports`, at `skipLibCheck: false`, a program of its own outside
