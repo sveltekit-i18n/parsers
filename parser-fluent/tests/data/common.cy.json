@@ -1,0 +1,8 @@
+{
+  "dogs": "{ $d ->\n    [zero] { $d } cŵn\n    [one] { $d } ci\n    [two] { $d } gi\n    [few] { $d } chi\n    [many] { $d } chi\n   *[other] { $d } ci\n}",
+  "dogs_exact": "{ $d ->\n    [0] Dim cŵn\n    [zero] { $d } cŵn\n    [one] { $d } ci\n    [two] { $d } gi\n    [few] { $d } chi\n    [many] { $d } chi\n   *[other] { $d } ci\n}",
+  "cats": "{ $c ->\n    [zero] { $c } cathod\n    [one] { $c } gath\n    [two] { $c } gath\n    [few] { $c } cath\n    [many] { $c } chath\n   *[other] { $c } cath\n}",
+  "cats_exact": "{ $c ->\n    [0] Dim cathod\n    [zero] { $c } cathod\n    [one] { $c } gath\n    [two] { $c } gath\n    [few] { $c } cath\n    [many] { $c } chath\n   *[other] { $c } cath\n}",
+  "pets": "{ $d ->\n    [zero] { $d } cŵn\n    [one] { $d } ci\n    [two] { $d } gi\n    [few] { $d } chi\n    [many] { $d } chi\n   *[other] { $d } ci\n}, { $c ->\n    [zero] { $c } cathod\n    [one] { $c } gath\n    [two] { $c } gath\n    [few] { $c } cath\n    [many] { $c } chath\n   *[other] { $c } cath\n}",
+  "pets_nested": "{ $c ->\n    [0] { $d ->\n            [zero] { $d } cŵn\n            [one] { $d } ci\n            [two] { $d } gi\n            [few] { $d } chi\n            [many] { $d } chi\n           *[other] { $d } ci\n        }\n   *[other] { $d ->\n            [zero] { $d } cŵn\n            [one] { $d } ci\n            [two] { $d } gi\n            [few] { $d } chi\n            [many] { $d } chi\n           *[other] { $d } ci\n        }, { $c ->\n            [zero] { $c } cathod\n            [one] { $c } gath\n            [two] { $c } gath\n            [few] { $c } cath\n            [many] { $c } chath\n           *[other] { $c } cath\n        }\n}"
+}

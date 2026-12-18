@@ -1,0 +1,8 @@
+{
+  "dogs": "{{d:plural; zero:{{d}} cŵn; one:{{d}} ci; two:{{d}} gi; few:{{d}} chi; many:{{d}} chi; other:{{d}} ci;}}",
+  "dogs_exact": "{{d:plural; zero:{{d}} cŵn; 0:Dim cŵn; one:{{d}} ci; two:{{d}} gi; few:{{d}} chi; many:{{d}} chi; other:{{d}} ci;}}",
+  "cats": "{{c:plural; zero:{{c}} cathod; one:{{c}} gath; two:{{c}} gath; few:{{c}} cath; many:{{c}} chath; other:{{c}} cath;}}",
+  "cats_exact": "{{c:plural; zero:{{c}} cathod; 0:Dim cathod; one:{{c}} gath; two:{{c}} gath; few:{{c}} cath; many:{{c}} chath; other:{{c}} cath;}}",
+  "pets": "{{d:plural; zero:{{d}} cŵn; one:{{d}} ci; two:{{d}} gi; few:{{d}} chi; many:{{d}} chi; other:{{d}} ci;}}, {{c:plural; zero:{{c}} cathod; one:{{c}} gath; two:{{c}} gath; few:{{c}} cath; many:{{c}} chath; other:{{c}} cath;}}",
+  "pets_nested": "{{c:plural; 0:{{d:plural; zero:{{d}} cŵn; one:{{d}} ci; two:{{d}} gi; few:{{d}} chi; many:{{d}} chi; other:{{d}} ci;}}; default:{{d:plural; zero:{{d}} cŵn; one:{{d}} ci; two:{{d}} gi; few:{{d}} chi; many:{{d}} chi; other:{{d}} ci;}}, {{c:plural; zero:{{c}} cathod; one:{{c}} gath; two:{{c}} gath; few:{{c}} cath; many:{{c}} chath; other:{{c}} cath;}};}}"
+}
