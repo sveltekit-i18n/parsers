@@ -1,0 +1,8 @@
+{
+  "dogs": "{d, plural, zero {# cŵn} one {# ci} two {# gi} few {# chi} many {# chi} other {# ci}}",
+  "dogs_exact": "{d, plural, zero {# cŵn} =0 {Dim cŵn} one {# ci} two {# gi} few {# chi} many {# chi} other {# ci}}",
+  "cats": "{c, plural, zero {# cathod} one {# gath} two {# gath} few {# cath} many {# chath} other {# cath}}",
+  "cats_exact": "{c, plural, zero {# cathod} =0 {Dim cathod} one {# gath} two {# gath} few {# cath} many {# chath} other {# cath}}",
+  "pets": "{d, plural, zero {# cŵn} one {# ci} two {# gi} few {# chi} many {# chi} other {# ci}}, {c, plural, zero {# cathod} one {# gath} two {# gath} few {# cath} many {# chath} other {# cath}}",
+  "pets_nested": "{c, plural, =0 {{d, plural, zero {# cŵn} one {# ci} two {# gi} few {# chi} many {# chi} other {# ci}}} other {{d, plural, zero {# cŵn} one {# ci} two {# gi} few {# chi} many {# chi} other {# ci}}, {c, plural, zero {# cathod} one {# gath} two {# gath} few {# cath} many {# chath} other {# cath}}}}"
+}

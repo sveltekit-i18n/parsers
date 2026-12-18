@@ -443,3 +443,64 @@ describe('cache', () => {
     expect(fill(cacheLimit)).toBe(10002);
   });
 });
+
+// Welsh holds all six CLDR cardinal categories. The forms are CLDR's own
+// example (https://cldr.unicode.org/index/cldr-spec/plural-rules): `ci`, a
+// masculine noun, and `cath`, a feminine one, each mutated after the numeral
+// by the category of the count.
+const WELSH = [
+  { count: 0, category: 'zero', dogs: '0 cŵn', cats: '0 cathod' },
+  { count: 1, category: 'one', dogs: '1 ci', cats: '1 gath' },
+  { count: 2, category: 'two', dogs: '2 gi', cats: '2 gath' },
+  { count: 3, category: 'few', dogs: '3 chi', cats: '3 cath' },
+  { count: 4, category: 'other', dogs: '4 ci', cats: '4 cath' },
+  { count: 5, category: 'other', dogs: '5 ci', cats: '5 cath' },
+  { count: 6, category: 'many', dogs: '6 chi', cats: '6 chath' },
+  { count: 7, category: 'other', dogs: '7 ci', cats: '7 cath' },
+  { count: 10, category: 'other', dogs: '10 ci', cats: '10 cath' },
+];
+
+describe('Welsh plurals', () => {
+  const welsh = () => {
+    const reports: Parser.Report[] = [];
+    const $t = localize<{ d?: number; c?: number }>('cy', parser({ onReport: (report) => { reports.push(report); }, bidiIsolation: 'none' }));
+
+    return { $t, reports };
+  };
+
+  it('runs on the six categories of the CLDR data the runtime holds', () => {
+    const rules = new Intl.PluralRules('cy');
+
+    expect(WELSH.map(({ count }) => rules.select(count))).toEqual(WELSH.map(({ category }) => category));
+    expect(new Set(WELSH.map(({ category }) => category)).size).toBe(6);
+  });
+  // `ci` and `cath` each repeat a form across categories, but the pair of
+  // both is one no two categories share.
+  it('selects the mutated form of each category', () => {
+    const { $t, reports } = welsh();
+
+    for (const { count, dogs, cats } of WELSH) {
+      expect([$t('common.dogs', { d: count }), $t('common.cats', { c: count })]).toEqual([dogs, cats]);
+    }
+    expect(reports).toEqual([]);
+  });
+  it('lets an exact number win over its category', () => {
+    const { $t, reports } = welsh();
+
+    for (const { count, dogs, cats } of WELSH) {
+      expect([$t('common.dogs_exact', { d: count }), $t('common.cats_exact', { c: count })])
+        .toEqual(count === 0 ? ['Dim cŵn', 'Dim cathod'] : [dogs, cats]);
+    }
+    expect(reports).toEqual([]);
+  });
+  // A `.match` spans the whole message and no pattern holds another, so the
+  // format nests no selection: two plurals are one match on both selectors.
+  it('selects two plurals of one message independently', () => {
+    const { $t, reports } = welsh();
+
+    for (const d of WELSH) {
+      for (const c of WELSH) expect($t('common.pets', { d: d.count, c: c.count })).toBe(`${d.dogs}, ${c.cats}`);
+    }
+    expect(reports).toEqual([]);
+  });
+});
