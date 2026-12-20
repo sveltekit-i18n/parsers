@@ -139,7 +139,7 @@ Official message parsers for the
   `master`, from `platforms-<package>.yml`, so a macOS job GitHub finds no
   runner for leaves the badge of `tests-<package>.yml` alone, and on a
   release, never on a pull request); and
-  on TypeScript 6 and 7 beside the lockfile's, on Linux; 7, without a compiler
+  on TypeScript 5.9 and 7 beside the lockfile's 6, on Linux; 7, without a compiler
   API, only typechecks, on a build made with the lockfile's. `npm test` and that leg also compile the build's
   declarations as a consumer's program does (`npm run typecheck:shipped`:
   `tests/types/shipped/`, importing the package by its name through
