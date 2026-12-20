@@ -42,7 +42,7 @@ export const config: Config = {
     // Where a diagnostic goes; required, `null` included
     onReport: (report) => console.warn(report.message, report.error),
     // Optional: Intl.MessageFormat options
-    // See: https://formatjs.io/docs/intl-messageformat/
+    // See: https://formatjs.github.io/docs/intl-messageformat/
   }),
   loaders: [
     {
@@ -280,7 +280,7 @@ const config = {
     // Optional MessageFormat options
     ignoreTag: false,
     captureLocation: false,
-    // See: https://formatjs.io/docs/intl-messageformat/#intlmessageformat-constructor
+    // See: https://formatjs.github.io/docs/intl-messageformat/#intlmessageformat-constructor
   }),
 };
 ```
@@ -513,7 +513,7 @@ Both select by the locale's plural categories. ICU's `other` catches every categ
 ## More Resources
 
 - 📖 [ICU Message Format Guide](https://unicode-org.github.io/icu/userguide/format_parse/messages/) – Official ICU documentation
-- 📚 [FormatJS Documentation](https://formatjs.io/docs/intl-messageformat/) – intl-messageformat docs
+- 📚 [FormatJS Documentation](https://formatjs.github.io/docs/intl-messageformat/) – intl-messageformat docs
 - 🌐 [sveltekit-i18n.github.io](https://sveltekit-i18n.github.io) – The documentation site, with a live playground
 - 🎨 [All Parsers](https://github.com/sveltekit-i18n/parsers) – Parser overview
 - 💡 [Playground](https://sveltekit-i18n.github.io/playground) – Runs this parser, beside the other ones
