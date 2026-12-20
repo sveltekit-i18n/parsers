@@ -61,7 +61,7 @@
     "eslint-plugin-import-x": "^4.20.4",
     "globals": "^17.15.0",
     "simple-git-hooks": "^2.14.0",
-    "tsup": "^8.5.1",
+    "tsup": "^9.0.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
