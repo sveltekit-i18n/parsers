@@ -27,7 +27,7 @@ jobs:
       # The TypeScript an app compiles the shipped declarations with: SvelteKit
       # 3 asks for ^6.0.0 || ^7.1.0, while the lockfile holds what the tools
       # need.
-      typescript-6: npm run test
+      typescript-5: npm run test
       # TypeScript 7 ships no compiler API, which tsup's declaration build and
       # ESLint use, so its leg runs only what calls the `tsc` binary: the
       # typecheck, which compiles the type tests, `typecheck:shipped`, which
