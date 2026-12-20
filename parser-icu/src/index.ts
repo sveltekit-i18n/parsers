@@ -178,7 +178,9 @@ const lru = (limit: number): Cache => {
 };
 
 const sharedFormatters = (): Formatters => ({
-  getNumberFormat: keep(FORMATTER_LIMIT, (locales, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locales, options)),
+  // intl-messageformat types these options wider than TypeScript's lib does
+  // (`trailingZeroDisplay: 'stripToMinimum'`), and hands them on as they are.
+  getNumberFormat: keep(FORMATTER_LIMIT, (locales, options?: Parameters<Formatters['getNumberFormat']>[1]) => new Intl.NumberFormat(locales, options as Intl.NumberFormatOptions)),
   getDateTimeFormat: keep(DATE_FORMATTER_LIMIT, (locales, options?: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locales, options)),
   getPluralRules: keep(FORMATTER_LIMIT, (locales, options?: Intl.PluralRulesOptions) => new Intl.PluralRules(locales, options)),
 });
