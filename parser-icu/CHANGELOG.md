@@ -1,3 +1,6 @@
+# 3.1.2
+The package runs on `intl-messageformat` 13 (`^13.0.0`, from `^12.1.3`). 13.0.0's tarball is 12.2.2's but for its version: its major is in `@formatjs/ts-transformer`, which moved to TypeScript 7.1, and nothing this package or an app imports changed. An app that depends on `intl-messageformat` 12 itself gets 13 beside it. The package is tested against `@sveltekit-i18n/base` 3.6.0; the peer range is unchanged.
+
 # 3.1.1
 Documentation only. The README says that [`@sveltekit-i18n/extension-html`](https://github.com/sveltekit-i18n/extensions/tree/master/extension-html) needs `ignoreTag: true`: without it a tag is this parser's own rich-text syntax, and a message is reported as `failed-message` and returned raw whenever its payload carries no callback for a tag or a tag carries an attribute. The package is tested against `@sveltekit-i18n/base` 3.3.1; the peer range is unchanged. The package itself is unchanged.
 
