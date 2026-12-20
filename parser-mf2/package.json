@@ -59,19 +59,19 @@
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@sveltekit-i18n/base": "^3.6.0",
-    "@types/node": "^22.20.3",
-    "esbuild": "^0.28.1",
-    "eslint": "^10.8.1",
-    "eslint-plugin-import-x": "^4.17.1",
-    "globals": "^17.11.0",
-    "simple-git-hooks": "^2.13.1",
-    "tsup": "^8.0.1",
-    "typescript": "^5.1.6",
-    "typescript-eslint": "^8.67.0",
-    "vitest": "^4.1.10"
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-import-x": "^4.20.4",
+    "globals": "^17.15.0",
+    "simple-git-hooks": "^2.14.0",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^4.1.12"
   },
   "overrides": {
-    "esbuild": "^0.28.1"
+    "esbuild": "^0.28.2"
   },
   "dependencies": {
     "messageformat": "^4.0.0"
