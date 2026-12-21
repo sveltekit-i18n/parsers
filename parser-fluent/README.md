@@ -12,7 +12,7 @@
 - 🔢 **Number formatting** – `NUMBER()`, and every `Intl.NumberFormat` style through `FluentNumber`
 - 📅 **Date/time formatting** – `DATETIME()`, and time zones through `FluentDateTime`
 - 🔧 **Custom functions** – Register your own, or replace a built-in one
-- 🧩 **Build-time extraction** – Read a catalogue for the parameters its messages name
+- 🧩 **Build-time extraction** – Read a catalogue for the parameters its messages name and the branches its selectors state
 - 📝 **TypeScript** – Full type support
 
 ## Installation
@@ -484,6 +484,23 @@ typegen({ config: 'src/lib/translations/index.ts', extractParams: { from: '@svel
 ```
 
 The plugin hands the factory any options it is given as JSON, so `functions` cannot reach the extractor: a message that replaces `NUMBER` is typed as if it did not, which only adds values to a hint.
+
+## Extracting Selectors
+
+`extractSelectorsFactory` is the other build-time export, the optional [selector extraction](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#message-selector-extraction) of the base parser contract: it reports each select expression on a variable, so a catalogue checker can tell whether a locale's message has every variant that locale needs - a Czech selector with only `[one]` and `*[other]` has no variant of its own for `few`. Like `extractParamsFactory`, it is a named export a bundle that never reaches it drops, and it takes the same options.
+
+```typescript
+import { extractSelectorsFactory } from '@sveltekit-i18n/parser-fluent';
+
+const extractSelectors = extractSelectorsFactory();
+
+extractSelectors.kinds; // ['plural', 'select']
+
+extractSelectors('{ $count ->\n    [few] { $count } kusy\n   *[one] { $count } kus\n}');
+// -> [{ param: 'count', kind: 'plural', branches: ['few', 'one'], fallback: 'one' }]
+```
+
+Each selector is reported where it stands, in the order the message states them, with its variant keys - a string key as it is written, a number key as `String()` spells it, as `when` of [`extractParamsFactory`](#extracting-parameters) spells them - and the key of the default variant, `*[…]`, as the `fallback`, whatever its name. Fluent selects by the value it is handed, a number by its plural category or exactly and a string exactly, so a selector on a variable is `'plural'` when one of its keys is a number or a plural category but `other`, and `'select'` otherwise; a selector through the builtin `NUMBER($x)` is `'plural'`. `NUMBER` takes no ordinal type from a message, so no selector is `'ordinal'`: a payload that hands a `FluentNumber` with `type: 'ordinal'` selects by ordinal category, which the message cannot say, and such a selector is still reported as `'plural'`. A selector on a term's attribute, a literal, `DATETIME` or another function is not reported, and a selector inside one of its variants carries no branch of it in `when`. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
 
 ## Examples
 
