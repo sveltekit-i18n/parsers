@@ -151,8 +151,14 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
 
   // An explicit stack, not recursion: the parser's own depth limit depends on
   // the engine and on how warm it is, and the walk must reach whatever it
-  // returns. Pushed in reverse, so the nodes come off in document order.
-  const stack: { node: MessageFormatElement; when: readonly Branch[] }[] = [];
+  // returns. Pushed in reverse, so the nodes come off in document order. A
+  // branch waits with its parent's `when`, so only the branch being walked
+  // holds a list of its own.
+  type Item =
+    | { node: MessageFormatElement; when: readonly Branch[] }
+    | { nodes: readonly MessageFormatElement[]; when: readonly Branch[]; branch: Branch };
+
+  const stack: Item[] = [];
   const push = (nodes: readonly MessageFormatElement[], when: readonly Branch[]) => {
     for (let index = nodes.length - 1; index >= 0; index -= 1) stack.push({ node: nodes[index], when });
   };
@@ -160,6 +166,12 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
   push(elements, []);
 
   for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
+    if ('branch' in item) {
+      push(item.nodes, [...item.when, item.branch]);
+
+      continue;
+    }
+
     const { node, when } = item;
 
     record(node, when);
@@ -173,7 +185,7 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
       for (let index = branches.length - 1; index >= 0; index -= 1) {
         const [branch, option] = branches[index];
 
-        push(option.value, [...when, { param: node.value, branch }]);
+        stack.push({ nodes: option.value, when, branch: { param: node.value, branch } });
       }
     }
   }
