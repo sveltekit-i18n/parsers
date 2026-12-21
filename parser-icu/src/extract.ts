@@ -184,9 +184,9 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
  * the options `extractParamsFactory()` takes, reading the same AST.
  *
  * Every `plural`, `selectordinal` and `select` is reported where it stands, in
- * the order the message states them, with its option keys as written - `=0`
- * and `one` alike - and `other`, the branch ICU takes for any value no other
- * takes, as the fallback.
+ * the order the message states them, with its option keys by their value -
+ * `=0` and `one` alike - and `other`, the branch ICU takes for any value no
+ * other takes, as the fallback where the message states it.
  */
 export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
   const extractSelectors = (message: BaseParser.Value) => {

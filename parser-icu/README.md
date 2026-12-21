@@ -436,7 +436,7 @@ extractSelectors('{count, plural, =0 {no photos} one {# photo} other {# photos}}
 // -> [{ param: 'count', kind: 'plural', branches: ['=0', 'one', 'other'], fallback: 'other' }]
 ```
 
-Each selector is reported where it stands, in the order the message states them, with its option keys as written - an exact match such as `=0` beside the categories - and `other` as the `fallback`, the branch every value no other branch takes renders through. `selectordinal` is `'ordinal'`. A selector inside a branch of another carries `when`, the enclosing branches outermost first. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
+Each selector is reported where it stands, in the order the message states them, with its option keys by their value - an exact match in ICU's own spelling, such as `=0`, beside the categories - and `other` as the `fallback` where the message states it, the branch every value no other branch takes renders through; a message the options let leave `other` out (`requiresOtherClause: false`) has no `fallback`. `selectordinal` is `'ordinal'`. A selector inside a branch of another carries `when`, the enclosing branches outermost first. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
 
 ## Examples
 

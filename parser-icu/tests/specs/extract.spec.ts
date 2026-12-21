@@ -108,7 +108,7 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors.kinds).toEqual(['plural', 'ordinal', 'select']);
   });
 
-  it('lists the option keys of a plural, an ordinal and a select as written, other as the fallback', () => {
+  it('lists the option keys of a plural, an ordinal and a select, other as the fallback', () => {
     expect(extractSelectors(message(initLocale, 'common.plural'))).toEqual([
       { param: 'value', kind: 'plural', branches: ['=0', '=1', 'other'], fallback: 'other' },
     ]);
@@ -118,6 +118,15 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors(message(initLocale, 'common.select'))).toEqual([
       { param: 'value', kind: 'select', branches: ['male', 'female', 'other'], fallback: 'other' },
     ]);
+  });
+
+  it('names an exact-number key as ICU spells it, and other as the branch a value no other takes renders', () => {
+    const photos = '{n, plural, =0 {none} one {one} other {many}}';
+    const render = (n: number) => parser({ onReport: null }).parse(photos, [{ n }], initLocale, 'k');
+
+    expect(extractSelectors(photos)).toEqual([{ param: 'n', kind: 'plural', branches: ['=0', 'one', 'other'], fallback: 'other' }]);
+    expect(render(0)).toBe('none');
+    expect(render(5)).toBe('many');
   });
 
   it('lists an exact-number key beside the categories', () => {

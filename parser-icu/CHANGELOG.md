@@ -1,6 +1,6 @@
 # 3.2.0
 `extractSelectorsFactory`, the optional selector extraction of the base parser contract.
-* **`extractSelectorsFactory` is a named export beside `extractParamsFactory`**, built from the same options and reading the same AST, with the parser `intl-messageformat` compiles with. Its extractor reports each `plural` (`'plural'`), `selectordinal` (`'ordinal'`) and `select` (`'select'`) a message states, where it stands: the parameter, every option key as written (`=0` beside `one`), `other` as the `fallback` where the message states it, and the enclosing branches as `when`. Its `kinds` are `['plural', 'ordinal', 'select']`. A leaf that is not text, and a message the parser cannot compile, yield none. A bundle of `parser()` alone carries none of it.
+* **`extractSelectorsFactory` is a named export beside `extractParamsFactory`**, built from the same options and reading the same AST, with the parser `intl-messageformat` compiles with. Its extractor reports each `plural` (`'plural'`), `selectordinal` (`'ordinal'`) and `select` (`'select'`) a message states, where it stands: the parameter, every option key by its value (`=0` beside `one`), `other` as the `fallback` where the message states it, and the enclosing branches as `when`. Its `kinds` are `['plural', 'ordinal', 'select']`. A leaf that is not text, and a message the parser cannot compile, yield none. A bundle of `parser()` alone carries none of it.
 
 # 3.1.2
 The package runs on `intl-messageformat` 13 (`^13.0.0`, from `^12.1.3`).
