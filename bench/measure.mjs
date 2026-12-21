@@ -184,9 +184,9 @@ if (args.project === 'sizes') {
   if (await shaken([]) !== await shaken([{
     name: 'no-extractor',
     setup: (build) => {
-      build.onLoad({ filter: /[\\/]src[\\/]extract\.ts$/ }, () => ({ contents: 'export const extractParamsFactory = undefined;', loader: 'ts' }));
+      build.onLoad({ filter: /[\\/]src[\\/]extract\.ts$/ }, () => ({ contents: 'export const extractParamsFactory = undefined; export const extractSelectorsFactory = undefined;', loader: 'ts' }));
     },
-  }])) throw new Error('A bundle that imports only parser() ships part of the extractor: extractParamsFactory is not shaken out.');
+  }])) throw new Error('A bundle that imports only parser() ships part of an extractor: extractParamsFactory or extractSelectorsFactory is not shaken out.');
 } else {
   const module = await import(pathToFileURL(join(tree, 'dist/index.js')).href);
   /** @type {(options: Record<string, unknown>) => { parse: (value: unknown, params: unknown[], locale: string, key: string) => unknown }} */
