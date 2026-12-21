@@ -476,6 +476,23 @@ typegen({ config: 'src/lib/i18n.js', extractParams: { from: '@sveltekit-i18n/par
 
 The plugin hands `extractParams.options` to the factory as JSON, so no function reaches the extractor. `customModifiers` — the one option extraction reads — cannot be passed that way, and a custom modifier registered under a built-in name that changes the `kind` a parameter is reported with is not reflected: the schema types the parameter by the built-in modifier.
 
+## Extracting Selectors
+
+`extractSelectorsFactory` is the other build-time export, the optional [selector extraction](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#message-selector-extraction) of the base parser contract: it reports each selection a message states, so a catalogue checker can tell whether a locale's message has every branch that locale needs. A category a `plural` writes no option for takes the fallback chain, so a Czech message with only `one` and `other` renders a `few` count through its `default`. Like `extractParamsFactory`, it is a named export a bundle that never reaches it drops, and it takes the same options.
+
+```typescript
+import { extractSelectorsFactory } from '@sveltekit-i18n/parser-curly';
+
+const extractSelectors = extractSelectorsFactory();
+
+extractSelectors.kinds; // ['plural', 'ordinal', 'select']
+
+extractSelectors('{{count:plural; 0:No messages; one:message; other:messages; default:messages;}}');
+// → [{ param: 'count', kind: 'plural', branches: ['0', 'one', 'other'] }]
+```
+
+Each `plural` (`'plural'`), `ordinal` (`'ordinal'`) and `eq` selection (`'select'`, a placeholder with options and no modifier included) over a key is reported where it stands, in the order the message writes them, with its option keys as written, each once — a numeric key such as `0` beside the categories. None carries a `fallback`: `default` names no category and also answers an absent value, so it is no catch-all and is not listed among the branches. A selection inside an option of another carries `when`, the enclosing selections' branches outermost first; one inside an inline `default`, or inside a comparison's option, is under no branch a selection lists. A selection a custom modifier replaces is that modifier's and is not reported, which is what reading the options is for. A leaf that is not text yields no selectors.
+
 ## Describing a Message
 
 `cst` describes a message as the parts it is written from: where its placeholders are, what each is made of, and where every escape sequence falls. It is the format's own describer, a named export for the same reason `extractParamsFactory` is one — resolution never calls it, so a bundle that never reaches it drops it.

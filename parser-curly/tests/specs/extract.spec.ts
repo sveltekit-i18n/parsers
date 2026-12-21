@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import parser, { extractParamsFactory } from '../../src';
+import parser, { extractParamsFactory, extractSelectorsFactory } from '../../src';
 import { TRANSLATIONS } from '../data';
 
 const message = (locale: string, key: string) => {
@@ -60,5 +60,83 @@ describe('extractParamsFactory', () => {
       { name: 'a', kind: 'unknown', values: ['x'], optional: true },
       { name: 'b', kind: 'unknown', optional: false },
     ]);
+  });
+});
+
+describe('extractSelectorsFactory', () => {
+  const extractSelectors = extractSelectorsFactory();
+
+  it('names the kinds a curly message can select by', () => {
+    expect(extractSelectors.kinds).toEqual(['plural', 'ordinal', 'select']);
+  });
+
+  it('lists the option keys of a plural, an ordinal and an eq selection as written, with no fallback', () => {
+    expect(extractSelectors('{{n:plural; one:item; other:items; default:-;}}')).toEqual([
+      { param: 'n', kind: 'plural', branches: ['one', 'other'] },
+    ]);
+    expect(extractSelectors('{{n:ordinal; one:st; two:nd; few:rd; other:th;}}')).toEqual([
+      { param: 'n', kind: 'ordinal', branches: ['one', 'two', 'few', 'other'] },
+    ]);
+    expect(extractSelectors('{{g:eq; male:He; female:She; default:They;}} {{g; x:X;}}')).toEqual([
+      { param: 'g', kind: 'select', branches: ['male', 'female'] },
+      { param: 'g', kind: 'select', branches: ['x'] },
+    ]);
+  });
+
+  it('lists an exact-number key beside the categories', () => {
+    expect(extractSelectors(message('cy', 'common.dogs_exact'))).toEqual([
+      { param: 'd', kind: 'plural', branches: ['zero', '0', 'one', 'two', 'few', 'many', 'other'] },
+    ]);
+  });
+
+  it('lists a key once, and reads only the first default as one', () => {
+    expect(extractSelectors('{{n:plural; one:a; one:b; default:x; default:y; other:c;}}')).toEqual([
+      { param: 'n', kind: 'plural', branches: ['one', 'other'] },
+    ]);
+  });
+
+  it('reports every selection where it stands, under the branches that enclose it', () => {
+    expect(extractSelectors(message('cy', 'common.pets_nested'))).toEqual([
+      { param: 'c', kind: 'plural', branches: ['0'] },
+      { param: 'd', kind: 'plural', branches: ['zero', 'one', 'two', 'few', 'many', 'other'], when: [{ param: 'c', branch: '0' }] },
+      // The inline default renders under no branch the selection lists.
+      { param: 'd', kind: 'plural', branches: ['zero', 'one', 'two', 'few', 'many', 'other'] },
+      { param: 'c', kind: 'plural', branches: ['zero', 'one', 'two', 'few', 'many', 'other'] },
+    ]);
+    expect(extractSelectors('{{a:eq; x:{{b:gt; 1:{{n:plural; one:{{m:ordinal; other:th;}};}};}};}}')).toEqual([
+      { param: 'a', kind: 'select', branches: ['x'] },
+      { param: 'n', kind: 'plural', branches: ['one'], when: [{ param: 'a', branch: 'x' }] },
+      { param: 'm', kind: 'ordinal', branches: ['other'], when: [{ param: 'a', branch: 'x' }, { param: 'n', branch: 'one' }] },
+    ]);
+  });
+
+  it('reports no selection over no key, no comparison, and no modifier nobody registered', () => {
+    expect(extractSelectors('{{:plural; one:a;}} {{v:ne; a:b;}} {{v:gte; 1:b;}} {{v:zz; a:b;}} {{v}} {{v:number}}')).toEqual([]);
+  });
+
+  it('reports a selection with no options as one that lists no branch', () => {
+    expect(extractSelectors('{{n:plural; default:-;}}')).toEqual([{ param: 'n', kind: 'plural', branches: [] }]);
+  });
+
+  it('names nothing for a leaf that is no message, or text the grammar derives no placeholder from', () => {
+    expect(extractSelectors(message(initLocale, 'common.undefined'))).toEqual([]);
+    expect(extractSelectors(42)).toEqual([]);
+    expect(extractSelectors({ nested: 'object' })).toEqual([]);
+    expect(extractSelectors('{{n:plural; one:a')).toEqual([]);
+  });
+
+  it('is built from the options the parser beside it is built from', () => {
+    const customModifiers = { plural: ({ value }: { value: string }) => value };
+    const replaced = '{{n:plural; one:a; other:b;}}';
+
+    expect(parser({ customModifiers, onReport: null }).parse(replaced, [{ n: 1 }], initLocale, 'k')).toBe('1');
+    expect(extractSelectorsFactory({ customModifiers })(replaced)).toEqual([]);
+    expect(extractSelectorsFactory({ customModifiers: { eq: customModifiers.plural } })('{{g; x:X;}}')).toEqual([]);
+  });
+
+  it('takes the diagnostic context the contract declares', () => {
+    const dogs = message('cy', 'common.dogs');
+
+    expect(extractSelectors(dogs, { key: 'common.dogs', locale: 'cy' })).toEqual(extractSelectors(dogs));
   });
 });
