@@ -100,4 +100,73 @@ describe('extractParamsFactory', () => {
       IntlMessageFormat.__parse = compiles;
     }
   });
+
+  it('reads a message nested as deep as intl-messageformat parses it', () => {
+    const nested = (depth: number) => `${'{n, select, other {'.repeat(depth)}{x}${'}}'.repeat(depth)}`;
+    const parses = (depth: number) => {
+      try {
+        IntlMessageFormat.__parse!(nested(depth));
+
+        return true;
+      } catch (error) {
+        if (error instanceof RangeError) return false;
+        throw error;
+      }
+    };
+    const read: number[] = [];
+
+    for (let depth = 100; depth <= 1500; depth += 100) {
+      if (parses(depth)) {
+        const params = extractParams(nested(depth));
+
+        expect(params.map(({ name, optional }) => ({ name, optional }))).toEqual([
+          { name: 'n', optional: false },
+          { name: 'x', optional: true },
+        ]);
+        expect(params[1]?.when).toHaveLength(depth);
+        read.push(depth);
+      }
+    }
+
+    expect(read.some((depth) => depth >= 1000)).toBe(true);
+  });
+
+  it('reads whatever depth the parser intl-messageformat compiles with returns', () => {
+    // The parser's own depth limit depends on the engine and on how warm it
+    // is, so the walk must hold any depth its AST reaches.
+    type Element = ReturnType<IntlMessageFormat['getAst']>[number];
+
+    const compiles = IntlMessageFormat.__parse!;
+    const deep = (depth: number, wrap: (inner: Element[]) => Element) => {
+      let elements: Element[] = [{ type: 1, value: 'x' }];
+
+      for (let level = 0; level < depth; level += 1) elements = [wrap(elements)];
+
+      return elements;
+    };
+
+    try {
+      IntlMessageFormat.__parse = () => deep(100_000, (children) => ({ type: 8, value: 'b', children }));
+      expect(extractParams('tags')).toEqual([
+        { name: 'b', kind: 'function', optional: false },
+        { name: 'x', kind: 'unknown', optional: false },
+      ]);
+
+      IntlMessageFormat.__parse = () => deep(5_000, (value) => ({ type: 5, value: 'n', options: { other: { value } } }));
+      const params = extractParams('selects');
+
+      expect(params.map(({ name, optional }) => ({ name, optional }))).toEqual([
+        { name: 'n', optional: false },
+        { name: 'x', optional: true },
+      ]);
+      expect(params[1]?.when).toHaveLength(5_000);
+    } finally {
+      IntlMessageFormat.__parse = compiles;
+    }
+  });
+
+  it('reads a message with very many placeholders or branches', () => {
+    expect(extractParams('{a} '.repeat(200_000))).toEqual([{ name: 'a', kind: 'unknown', optional: false }]);
+    expect(extractParams(`{n, select, ${Array.from({ length: 100_000 }, (_, i) => `v${i} {{a}}`).join(' ')} other {}}`)).toHaveLength(2);
+  });
 });
