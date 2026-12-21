@@ -58,7 +58,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^6.1.0",
-    "@sveltekit-i18n/base": "^3.6.0",
+    "@sveltekit-i18n/base": "file:../.base-pr170/sveltekit-i18n-base-pr170.tgz",
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
