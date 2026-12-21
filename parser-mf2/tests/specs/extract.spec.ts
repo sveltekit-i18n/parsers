@@ -182,6 +182,15 @@ describe('extractSelectorsFactory', () => {
     ]);
   });
 
+  it('names each key by its value, a quoted literal unquoted and the nameless catch-all as *', () => {
+    const quoted = '.input {$n :number}\n.match $n\n|one| {{quoted one}}\n|*| {{literal star}}\n|1.0| {{one point zero}}\n* {{other}}';
+
+    expect(extractSelectors(quoted)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', '*', '1.0'], fallback: '*' }]);
+    expect(render(quoted, { n: 1 })).toBe('quoted one');
+    // `|*|` is a literal no value equals, and `1.0` no number formats as.
+    expect(render(quoted, { n: 2 })).toBe('other');
+  });
+
   it('reports each position of a match apart, its keys listed once each', () => {
     const branches = ['zero', 'one', 'two', 'few', 'many', '*'];
 

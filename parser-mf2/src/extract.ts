@@ -236,8 +236,8 @@ const numericKind = (select: string | true | undefined): BaseParser.Selector['ki
  *
  * Each selector of a `.match` is reported by its position, as a selection of
  * the payload key its variable reads, with the keys its variants list at that
- * position as written and `*`, the catch-all every selector has, as the
- * fallback. A selection is named as the functions `parser()` selects with
+ * position by their value, the data model's, and `*`, the catch-all every
+ * selector has, as the fallback. A selection is named as the functions `parser()` selects with
  * make it: `:number`, `:integer`, `:offset` and `:percent` by plural
  * category, by ordinal one under `select=ordinal` and by the value alone
  * under `select=exact`, and `:string` by the value. A selector on no payload
