@@ -229,5 +229,5 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
     return selectors;
   };
 
-  return Object.assign(extractSelectors, { kinds: ['plural', 'ordinal', 'select'] as const });
+  return Object.assign(extractSelectors, { kinds: Object.freeze(['plural', 'ordinal', 'select'] as const) });
 };

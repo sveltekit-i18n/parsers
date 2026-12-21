@@ -106,6 +106,7 @@ describe('extractParamsFactory', () => {
 describe('extractSelectorsFactory', () => {
   it('names the kinds an ICU message can select by', () => {
     expect(extractSelectors.kinds).toEqual(['plural', 'ordinal', 'select']);
+    expect(Object.isFrozen(extractSelectors.kinds)).toBe(true);
   });
 
   it('lists the option keys of a plural, an ordinal and a select, other as the fallback', () => {
