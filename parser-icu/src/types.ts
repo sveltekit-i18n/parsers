@@ -32,13 +32,23 @@ export namespace Parser {
 
   export type OnReport = (report: Report) => void;
 
+  export type Formatters = {
+    getNumberFormat(
+      locales?: string | string[],
+      options?: Intl.NumberFormatOptions & NonNullable<Parameters<import('intl-messageformat').Formatters['getNumberFormat']>[1]>,
+    ): Intl.NumberFormat;
+    getDateTimeFormat(...args: ConstructorParameters<typeof Intl.DateTimeFormat>): Intl.DateTimeFormat;
+    getPluralRules(...args: ConstructorParameters<typeof Intl.PluralRules>): Intl.PluralRules;
+  };
+
   /**
    * The options `parser()` takes: `intl-messageformat`'s own, plus where a
    * diagnostic goes and how many compiled messages are kept. `onReport` is
    * required, `null` included: this package writes to no channel of its own,
    * so where a report goes is stated by whoever builds the parser.
    */
-  export type Options = IntlMessageFormatOptions & {
+  export type Options = Omit<IntlMessageFormatOptions, 'formatters'> & {
+    formatters?: Formatters;
     onReport: OnReport | null | undefined;
     /**
      * How many compiled messages the parser keeps, one count across every
