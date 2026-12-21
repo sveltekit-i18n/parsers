@@ -219,6 +219,14 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors(exact)).toEqual([{ param: 'n', kind: 'select', branches: ['1', 'one', '*'], fallback: '*' }]);
     expect(render(exact, { n: 1.0 })).toBe('one');
     expect(render(exact, { n: 21 })).toBe('other');
+    [
+      '.input {$n :number select=cardinal}\n.match $n\none {{one}}\n* {{other}}',
+      '.input {$n :integer select=|cardinal|}\n.match $n\none {{one}}\n* {{other}}',
+    ].forEach((cardinal) => {
+      expect(extractSelectors(cardinal)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', '*'], fallback: '*' }]);
+      expect(render(cardinal, { n: 1 })).toBe('one');
+      expect(render(cardinal, { n: 2 })).toBe('other');
+    });
     expect(extractSelectors('.input {$n :percent}\n.match $n\none {{one}}\n* {{other}}')).toEqual([
       { param: 'n', kind: 'plural', branches: ['one', '*'], fallback: '*' },
     ]);
@@ -242,10 +250,8 @@ describe('extractSelectorsFactory', () => {
   it('reports no selection it cannot name', () => {
     // A variable `select` option, which the formatter rejects.
     expect(extractSelectors('.input {$n :number select=$kind}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
-    // A `select` value `Intl.PluralRules` does not take.
-    expect(extractSelectors('.input {$n :number select=cardinal}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
-    // Nor `plural`, however it is spelled or carried: the formatter hands it
-    // on as the type, which `Intl.PluralRules` names `cardinal`.
+    // A `select` value `Intl.PluralRules` does not take as a type, `plural`
+    // however it is spelled or carried: the plural type is `cardinal`.
     [
       '.input {$n :number select=plural}\n.match $n\none {{one}}\n* {{other}}',
       '.input {$n :integer select=|plural|}\n.match $n\none {{one}}\n* {{other}}',

@@ -216,15 +216,16 @@ type Selection = { param?: string; kind?: BaseParser.Selector['kind']; select?: 
 const NUMERIC = new Set(['number', 'integer', 'offset', 'percent', 'currency', 'unit']);
 
 /**
- * The kind of a numeric selection by the `select` option its value carries:
- * a plural category, an ordinal one, or the value itself. Any other value
- * makes `Intl.PluralRules` throw - `plural` too, which the formatter hands on
- * as the type `Intl.PluralRules` names `cardinal` - and one not known here may
- * be any of them.
+ * The kind of a numeric selection by the `select` option its value carries,
+ * which the formatter hands `Intl.PluralRules` as its `type`: a plural
+ * category with none or `cardinal`, an ordinal one with `ordinal`, or the
+ * value itself with `exact`. Any other value makes `Intl.PluralRules` throw -
+ * `plural` too - and one not known here may be any of them.
  */
 const numericKind = (select: string | true | undefined): BaseParser.Selector['kind'] | undefined => {
   switch (select) {
-    case undefined: return 'plural';
+    case undefined:
+    case 'cardinal': return 'plural';
     case 'ordinal': return 'ordinal';
     case 'exact': return 'select';
     default: return undefined;
@@ -240,8 +241,9 @@ const numericKind = (select: string | true | undefined): BaseParser.Selector['ki
  * position by their value, the data model's, and `*`, the catch-all every
  * selector has, as the fallback. A selection is named as the functions `parser()` selects with
  * make it: `:number`, `:integer`, `:offset` and `:percent` by plural
- * category, by ordinal one under `select=ordinal` and by the value alone
- * under `select=exact`, and `:string` by the value. A selector on no payload
+ * category, also under `select=cardinal`, by ordinal one under
+ * `select=ordinal` and by the value alone under `select=exact`, and
+ * `:string` by the value. A selector on no payload
  * key, through a function that does not select or through one `functions`
  * replaces, or whose `select` option selects by none of these, is not
  * reported.
