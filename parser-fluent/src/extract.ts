@@ -201,8 +201,9 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
  * Builds the selector extractor base's build-time contract describes, from
  * the options `extractParamsFactory()` takes, reading the same pattern.
  *
- * Every select expression on a variable is reported where it stands, in the
- * order the message states them, with its variant keys by their value - a
+ * Every select expression on a variable is reported where it stands - in a
+ * placeable, a call's positional argument or another select's selector - in
+ * the order the message states them, with its variant keys by their value - a
  * number key as `String()` spells it - and the key of its default variant,
  * `*[…]`, as the fallback. Fluent selects by the
  * value it is handed: a number by its plural category or exactly, a string
@@ -239,36 +240,66 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
     if (pattern === undefined) return [];
 
     const selectors: BaseParser.Selector[] = [];
+    // What is left to read, the next item last: a pattern, or an expression
+    // whose arguments, selector and variants may hold a select of their own,
+    // as `extractParamsFactory()` reads them.
+    const pending: ({ pattern: Pattern; when: readonly Branch[] } | { expression: Expression; when: readonly Branch[] })[] = [{ pattern, when: [] }];
 
-    const walk = (value: Pattern, when: readonly Branch[]) => {
-      if (typeof value === 'string' || value === null) return;
+    for (let item = pending.pop(); item; item = pending.pop()) {
+      const { when } = item;
 
-      value.forEach((element) => {
-        if (typeof element === 'string' || element.type !== 'select') return;
+      if ('pattern' in item) {
+        const { pattern: value } = item;
 
-        const { selector, variants, star } = element;
-        const selected = selection(selector, variants);
-        const keys = variants.map(({ key }) => String(key.value));
+        if (typeof value !== 'string' && value !== null) {
+          for (let index = value.length - 1; index >= 0; index -= 1) {
+            const element = value[index];
 
-        if (selected !== undefined) {
-          selectors.push({
-            ...selected,
-            branches: [...new Set(keys)],
-            fallback: keys[star],
-            ...(when.length > 0 ? { when } : {}),
-          });
+            if (typeof element !== 'string') pending.push({ expression: element, when });
+          }
         }
 
-        variants.forEach(({ value: variant }, index) => {
-          walk(variant, selected === undefined ? when : [...when, { param: selected.param, branch: keys[index] }]);
-        });
-      });
-    };
+        continue;
+      }
 
-    walk(pattern, []);
+      const { expression } = item;
+
+      if (expression.type === 'func' || expression.type === 'term') {
+        // A named argument is a literal.
+        for (let index = expression.args.length - 1; index >= 0; index -= 1) {
+          const arg = expression.args[index];
+
+          if (arg.type !== 'narg') pending.push({ expression: arg, when });
+        }
+
+        continue;
+      }
+
+      if (expression.type !== 'select') continue;
+
+      const { selector, variants, star } = expression;
+      const selected = selection(selector, variants);
+      const keys = variants.map(({ key }) => String(key.value));
+
+      if (selected !== undefined) {
+        selectors.push({
+          ...selected,
+          branches: [...new Set(keys)],
+          fallback: keys[star],
+          ...(when.length > 0 ? { when } : {}),
+        });
+      }
+
+      for (let index = variants.length - 1; index >= 0; index -= 1) {
+        pending.push({ pattern: variants[index].value, when: selected === undefined ? when : [...when, { param: selected.param, branch: keys[index] }] });
+      }
+
+      // The selector is resolved whichever variant renders.
+      pending.push({ expression: selector, when });
+    }
 
     return selectors;
   };
 
-  return Object.assign(extractSelectors, { kinds: ['plural', 'select'] as const });
+  return Object.assign(extractSelectors, { kinds: Object.freeze(['plural', 'select'] as const) });
 };

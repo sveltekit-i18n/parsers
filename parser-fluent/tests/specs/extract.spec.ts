@@ -198,6 +198,7 @@ const render = (source: string, payload: Record<string, unknown>, locale = initL
 describe('extractSelectorsFactory', () => {
   it('declares the kinds of selection it reports', () => {
     expect(extractSelectors.kinds).toEqual(['plural', 'select']);
+    expect(Object.isFrozen(extractSelectors.kinds)).toBe(true);
   });
 
   it('reports each selector on a variable with its variant keys and the default variant\'s as the fallback', () => {
@@ -261,6 +262,21 @@ describe('extractSelectorsFactory', () => {
       { param: 'b', kind: 'select', branches: ['x', 'y'], fallback: 'y', when: [{ param: 'a', branch: 'one' }] },
       { param: 'c', kind: 'plural', branches: ['1', 'other'], fallback: 'other', when: [{ param: 'a', branch: 'other' }] },
     ]);
+  });
+
+  it('reports a selector inside a call argument, a selector or a term argument, under the branches around the call', () => {
+    const argument = '{ $a ->\n    [x] { FOO({ $n ->\n        [one] one\n       *[other] many\n    }) }\n   *[y] y\n}';
+    const selector = '{ NUMBER({ $g ->\n    [a] 1\n   *[b] 2\n}) ->\n    [one] I\n   *[other] O\n}';
+    const term = '{ -t({ $n ->\n    [one] one\n   *[other] many\n}) }';
+    const custom = parser({ onReport: null, useIsolating: false, functions: { FOO: ([value]) => `<${String(value)}>` } });
+
+    expect(custom.parse(argument, [{ a: 'x', n: 1 }], initLocale, 'key')).toBe('<one>');
+    expect(extractSelectors(argument)).toEqual([
+      { param: 'a', kind: 'select', branches: ['x', 'y'], fallback: 'y' },
+      { param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other', when: [{ param: 'a', branch: 'x' }] },
+    ]);
+    expect(extractSelectors(selector)).toEqual([{ param: 'g', kind: 'select', branches: ['a', 'b'], fallback: 'b' }]);
+    expect(extractSelectors(term)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other' }]);
   });
 
   it('reports nothing for a message it cannot compile whole, nor for a leaf that is no text', () => {

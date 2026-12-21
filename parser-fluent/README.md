@@ -25,7 +25,7 @@ npm install @sveltekit-i18n/parser-fluent
 
 **Note:** This parser has one external dependency (`@fluent/bundle`), which is installed automatically.
 
-**Requirements:** Node.js 22.12, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only, expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) v3 as a peer dependency, and builds on `@fluent/bundle` 0.19. The examples use base 3.1: its loader spelling - `namespace`, and one descriptor listing several locales - and its `@sveltekit-i18n/base/kit` subpath. On base 3.0 write `key` and one descriptor per locale, whose loader names its own file, since 3.0 passes it no `namespace`: `{ locale: 'en', key: 'common', loader: async () => (await import('./en/common.json')).default }`.
+**Requirements:** Node.js 22.12, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only, expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) 3.7 or newer as a peer dependency, whose selector types its declarations name, and builds on `@fluent/bundle` 0.19.
 
 ## Usage
 
@@ -476,7 +476,7 @@ Build the extractor from the same options `parser()` is built from. Only `functi
 
 Only the text of a message is scanned. A translation leaf that is not text names no parameters rather than throwing, and neither does a message this parser cannot compile.
 
-This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so on base 3.1 there is nothing to wire ([an older core](https://github.com/sveltekit-i18n/typegen#3-nothing-to-wire-on-a-31-core) takes a cast). It is told which package the extractor comes from:
+This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so there is nothing to wire. It is told which package the extractor comes from:
 
 ```javascript
 // vite.config.js
@@ -500,7 +500,7 @@ extractSelectors('{ $count ->\n    [few] { $count } kusy\n   *[one] { $count } k
 // -> [{ param: 'count', kind: 'plural', branches: ['few', 'one'], fallback: 'one' }]
 ```
 
-Each selector is reported where it stands, in the order the message states them, with its variant keys - a string key as it is written, a number key as `String()` spells it, as `when` of [`extractParamsFactory`](#extracting-parameters) spells them - and the key of the default variant, `*[…]`, as the `fallback`, whatever its name. Fluent selects by the value it is handed, a number by its plural category or exactly and a string exactly, so a selector on a variable is `'plural'` when one of its keys is a number or a plural category but `other`, and `'select'` otherwise; a selector through the builtin `NUMBER($x)` is `'plural'`. `NUMBER` takes no ordinal type from a message, so no selector is `'ordinal'`: a payload that hands a `FluentNumber` with `type: 'ordinal'` selects by ordinal category, which the message cannot say, and such a selector is still reported as `'plural'`. A selector on a term's attribute, a literal, `DATETIME` or another function is not reported, and a selector inside one of its variants carries no branch of it in `when`. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
+Each selector is reported where it stands - in a placeable, in a positional argument of a function or a term, or in the selector of another select expression, which resolves it whichever variant renders - in the order the message states them, with its variant keys - a string key as it is written, a number key as `String()` spells it, as `when` of [`extractParamsFactory`](#extracting-parameters) spells them - and the key of the default variant, `*[…]`, as the `fallback`, whatever its name. Fluent selects by the value it is handed, a number by its plural category or exactly and a string exactly, so a selector on a variable is `'plural'` when one of its keys is a number or a plural category but `other`, and `'select'` otherwise; a selector through the builtin `NUMBER($x)` is `'plural'`. `NUMBER` takes no ordinal type from a message, so no selector is `'ordinal'`: a payload that hands a `FluentNumber` with `type: 'ordinal'` selects by ordinal category, which the message cannot say, and such a selector is still reported as `'plural'`. A selector on a term's attribute, a literal, `DATETIME` or another function is not reported, and a selector inside one of its variants carries no branch of it in `when`. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
 
 ## Examples
 
