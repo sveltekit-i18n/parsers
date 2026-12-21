@@ -55,7 +55,8 @@ Official message parsers for the
   of what a parser costs is its dependency, so a change of the lockfile is a
   change measured, and the report names the versions on each side. A
   package's `bench/subject.mjs` holds one message per kind in its own format
-  and what each must render and report as parameters; a label that renders
+  and what each must render and report as parameters and, where the package
+  ships `extractSelectorsFactory`, as selections; a label that renders
   anything else fails the project before it is timed, since a parser that
   fails soft is fastest on a message it cannot read. The sizes are browser
   bundles of `dist/`, the dependencies included, and a bundle of `parser()`
