@@ -96,14 +96,16 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
       });
     };
 
+    const steps: (() => void)[] = [];
+    const then = (...next: (() => void)[]) => {
+      steps.push(...next.reverse());
+    };
+
     // The variables the arguments of a call read. A named argument is a
     // literal; a term's positional arguments are resolved, and read the
     // payload, even though a term only ever reads its named ones.
-    const readArguments = (args: readonly Argument[], place: Place) => {
-      args.forEach((arg) => {
-        if (arg.type !== 'narg') readExpression(arg, place);
-      });
-    };
+    const readArguments = (args: readonly Argument[], place: Place) =>
+      args.filter((arg) => arg.type !== 'narg').map((arg) => () => readExpression(arg, place));
 
     function readExpression(expression: Expression, place: Place) {
       switch (expression.type) {
@@ -112,7 +114,7 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
           break;
         case 'func':
         case 'term':
-          readArguments(expression.args, place);
+          then(...readArguments(expression.args, place));
           break;
         case 'select':
           readSelect(expression, place);
@@ -124,9 +126,7 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
 
     function readPattern(value: Pattern, place: Place) {
       if (typeof value !== 'string' && value !== null) {
-        value.forEach((element) => {
-          if (typeof element !== 'string') readExpression(element, place);
-        });
+        then(...value.flatMap((element) => (typeof element !== 'string' ? [() => readExpression(element, place)] : [])));
       }
     }
 
@@ -135,7 +135,7 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
     // another key but `other` against a string, which only then narrows the
     // parameter. The default variant's key is no value: it matches whatever
     // the others do not.
-    const readSelector = (selector: Expression, variants: readonly Variant[], star: number, place: Place): string | undefined => {
+    const readSelector = (selector: Expression, variants: readonly Variant[], star: number, place: Place): { param?: string; next: (() => void)[] } => {
       const keys = variants.filter((_, index) => index !== star).map(({ key }) => key);
       const numeric = variants.some(({ key }) => key.type === 'num' || PLURAL.has(key.value));
       const numbers = keys.flatMap((key) => (key.type === 'num' ? [String(key.value)] : []));
@@ -146,43 +146,45 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
       if (selector.type === 'var') {
         record(selector.name, narrows ? 'string' : 'unknown', place, values.length > 0 ? values : undefined);
 
-        return selector.name;
+        return { param: selector.name, next: [] };
       }
 
       if (selector.type === 'func') {
         const [first] = selector.args;
-
-        readArguments(selector.args, place);
+        const next = readArguments(selector.args, place);
 
         // Only the builtin `NUMBER` compares its keys with the variable it
         // reads; what a custom function's keys mean is not known here, and a
         // date matches no key.
-        if (!builtinNumber || selector.name !== 'NUMBER' || first?.type !== 'var') return undefined;
+        if (!builtinNumber || selector.name !== 'NUMBER' || first?.type !== 'var') return { next };
 
-        if (numbers.length > 0) record(first.name, 'unknown', place, numbers);
+        if (numbers.length > 0) next.push(() => record(first.name, 'unknown', place, numbers));
 
-        return first.name;
+        return { param: first.name, next };
       }
 
-      readExpression(selector, place);
-
-      return undefined;
+      return { next: [() => readExpression(selector, place)] };
     };
 
     function readSelect({ selector, variants, star }: Extract<Expression, { type: 'select' }>, place: Place) {
-      const param = readSelector(selector, variants, star, place);
+      const { param, next } = readSelector(selector, variants, star, place);
 
-      variants.forEach(({ key, value }, index) => {
-        const branch = index === star ? '*' : String(key.value);
+      then(
+        ...next,
+        ...variants.map(({ key, value }, index) => () => {
+          const branch = index === star ? '*' : String(key.value);
 
-        readPattern(value, {
-          when: param === undefined ? place.when : [...place.when, { param, branch }],
-          conditional: true,
-        });
-      });
+          readPattern(value, {
+            when: param === undefined ? place.when : [...place.when, { param, branch }],
+            conditional: true,
+          });
+        }),
+      );
     }
 
     readPattern(pattern, OUTRIGHT);
+
+    while (steps.length > 0) steps.pop()!();
 
     return order.map((name) => found.get(name)!);
   };

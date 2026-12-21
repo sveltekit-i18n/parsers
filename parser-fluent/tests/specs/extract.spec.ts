@@ -147,6 +147,18 @@ describe('extractParamsFactory', () => {
     expect(extractParams('Hello!')).toEqual([]);
     expect(extractParams('')).toEqual([]);
   });
+
+  it('reads a message nested as deep as Fluent compiles it', () => {
+    const nested = (depth: number) => `${'{ FOO({ $n ->\n *[a] '.repeat(depth)}x${'\n}) }'.repeat(depth)}`;
+
+    for (let depth = 100; depth <= 1000; depth += 100) {
+      const [first] = new FluentResource(`m = ${nested(depth).replace(/\n/g, '\n    ')}\n`).body;
+
+      if (first?.value !== null && first?.value !== undefined) {
+        expect(extractParams(nested(depth))).toEqual([{ name: 'n', kind: 'unknown', optional: false }]);
+      }
+    }
+  });
 });
 
 // The extractor walks the runtime's own syntax tree, which `@fluent/bundle`
