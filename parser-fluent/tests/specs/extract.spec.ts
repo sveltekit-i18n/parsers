@@ -212,6 +212,13 @@ describe('extractSelectorsFactory', () => {
     ]);
   });
 
+  it('names a number key by its value, which the runtime compares', () => {
+    const exact = '{ $n ->\n    [1.0] exact\n   *[other] rest\n}';
+
+    expect(extractSelectors(exact)).toEqual([{ param: 'n', kind: 'plural', branches: ['1', 'other'], fallback: 'other' }]);
+    expect(render(exact, { n: 1 })).toBe('exact');
+  });
+
   it('names the default variant by its key, whatever it is', () => {
     const few = '{ $n ->\n    [few] { $n } kusy\n   *[one] { $n } kus\n}';
 

@@ -202,8 +202,9 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
  * the options `extractParamsFactory()` takes, reading the same pattern.
  *
  * Every select expression on a variable is reported where it stands, in the
- * order the message states them, with its variant keys as written and the key
- * of its default variant, `*[…]`, as the fallback. Fluent selects by the
+ * order the message states them, with its variant keys by their value - a
+ * number key as `String()` spells it - and the key of its default variant,
+ * `*[…]`, as the fallback. Fluent selects by the
  * value it is handed: a number by its plural category or exactly, a string
  * exactly. So a selector on a variable reads as `'plural'` when a key is a
  * number or a plural category but `other`, and as `'select'` otherwise, and
