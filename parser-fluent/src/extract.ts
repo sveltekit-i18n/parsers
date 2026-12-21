@@ -5,7 +5,6 @@ import type { Parser } from './types';
 
 type Expression = Extract<NonNullable<Pattern>, readonly unknown[]>[number] & object;
 type Argument = Extract<Expression, { type: 'func' }>['args'][number];
-type Variant = Extract<Expression, { type: 'select' }>['variants'][number];
 
 // The keys Fluent matches against the plural category of a number but
 // `other`, which is as common a key of a string selector as of a numeric one,
@@ -96,95 +95,97 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
       });
     };
 
-    const steps: (() => void)[] = [];
-    const then = (...next: (() => void)[]) => {
-      steps.push(...next.reverse());
-    };
+    const pending: (
+      | { pattern: Pattern; place: Place }
+      | { expression: Expression; place: Place }
+      | { name: string; values: readonly string[]; place: Place }
+    )[] = [{ pattern, place: OUTRIGHT }];
 
     // The variables the arguments of a call read. A named argument is a
     // literal; a term's positional arguments are resolved, and read the
     // payload, even though a term only ever reads its named ones.
-    const readArguments = (args: readonly Argument[], place: Place) =>
-      args.filter((arg) => arg.type !== 'narg').map((arg) => () => readExpression(arg, place));
+    const pushArguments = (args: readonly Argument[], place: Place) => {
+      for (let index = args.length - 1; index >= 0; index -= 1) {
+        const arg = args[index];
 
-    function readExpression(expression: Expression, place: Place) {
-      switch (expression.type) {
-        case 'var':
-          record(expression.name, 'unknown', place);
-          break;
-        case 'func':
-        case 'term':
-          then(...readArguments(expression.args, place));
-          break;
-        case 'select':
-          readSelect(expression, place);
-          break;
-        default:
-          break;
+        if (arg.type !== 'narg') pending.push({ expression: arg, place });
       }
-    }
+    };
 
-    function readPattern(value: Pattern, place: Place) {
-      if (typeof value !== 'string' && value !== null) {
-        then(...value.flatMap((element) => (typeof element !== 'string' ? [() => readExpression(element, place)] : [])));
+    for (let item = pending.pop(); item; item = pending.pop()) {
+      const { place } = item;
+
+      if ('name' in item) {
+        record(item.name, 'unknown', place, item.values);
+        continue;
       }
-    }
 
-    // The parameter a selector reads, as what its keys say of it: a number
-    // literal or a plural category is matched against a number only, and
-    // another key but `other` against a string, which only then narrows the
-    // parameter. The default variant's key is no value: it matches whatever
-    // the others do not.
-    const readSelector = (selector: Expression, variants: readonly Variant[], star: number, place: Place): { param?: string; next: (() => void)[] } => {
+      if ('pattern' in item) {
+        const { pattern: value } = item;
+
+        if (typeof value !== 'string' && value !== null) {
+          for (let index = value.length - 1; index >= 0; index -= 1) {
+            const element = value[index];
+
+            if (typeof element !== 'string') pending.push({ expression: element, place });
+          }
+        }
+
+        continue;
+      }
+
+      const { expression } = item;
+
+      if (expression.type === 'var') {
+        record(expression.name, 'unknown', place);
+        continue;
+      }
+
+      if (expression.type === 'func' || expression.type === 'term') {
+        pushArguments(expression.args, place);
+        continue;
+      }
+
+      if (expression.type !== 'select') continue;
+
+      const { selector, variants, star } = expression;
+      // The parameter a selector reads, as what its keys say of it: a number
+      // literal or a plural category is matched against a number only, and
+      // another key but `other` against a string, which only then narrows the
+      // parameter. The default variant's key is no value: it matches whatever
+      // the others do not.
       const keys = variants.filter((_, index) => index !== star).map(({ key }) => key);
       const numeric = variants.some(({ key }) => key.type === 'num' || PLURAL.has(key.value));
       const numbers = keys.flatMap((key) => (key.type === 'num' ? [String(key.value)] : []));
       const strings = keys.flatMap((key) => (key.type === 'str' ? [key.value] : []));
       const values = numeric ? numbers : strings;
       const narrows = !numeric && strings.some((key) => key !== 'other');
+      const [arg] = selector.type === 'func' ? selector.args : [];
+      // Only the builtin `NUMBER` compares its keys with the variable it
+      // reads; what a custom function's keys mean is not known here, and a
+      // date matches no key.
+      const number = selector.type === 'func' && builtinNumber && selector.name === 'NUMBER' && arg?.type === 'var' ? arg.name : undefined;
+      const param = selector.type === 'var' ? selector.name : number;
+
+      for (let index = variants.length - 1; index >= 0; index -= 1) {
+        const { key, value } = variants[index];
+        const branch = index === star ? '*' : String(key.value);
+
+        pending.push({
+          pattern: value,
+          place: { when: param === undefined ? place.when : [...place.when, { param, branch }], conditional: true },
+        });
+      }
 
       if (selector.type === 'var') {
         record(selector.name, narrows ? 'string' : 'unknown', place, values.length > 0 ? values : undefined);
-
-        return { param: selector.name, next: [] };
+      } else if (selector.type === 'func') {
+        if (number !== undefined && numbers.length > 0) pending.push({ name: number, values: numbers, place });
+        pushArguments(selector.args, place);
+      } else {
+        pending.push({ expression: selector, place });
       }
-
-      if (selector.type === 'func') {
-        const [first] = selector.args;
-        const next = readArguments(selector.args, place);
-
-        // Only the builtin `NUMBER` compares its keys with the variable it
-        // reads; what a custom function's keys mean is not known here, and a
-        // date matches no key.
-        if (!builtinNumber || selector.name !== 'NUMBER' || first?.type !== 'var') return { next };
-
-        if (numbers.length > 0) next.push(() => record(first.name, 'unknown', place, numbers));
-
-        return { param: first.name, next };
-      }
-
-      return { next: [() => readExpression(selector, place)] };
-    };
-
-    function readSelect({ selector, variants, star }: Extract<Expression, { type: 'select' }>, place: Place) {
-      const { param, next } = readSelector(selector, variants, star, place);
-
-      then(
-        ...next,
-        ...variants.map(({ key, value }, index) => () => {
-          const branch = index === star ? '*' : String(key.value);
-
-          readPattern(value, {
-            when: param === undefined ? place.when : [...place.when, { param, branch }],
-            conditional: true,
-          });
-        }),
-      );
     }
-
-    readPattern(pattern, OUTRIGHT);
-
-    while (steps.length > 0) steps.pop()!();
 
     return order.map((name) => found.get(name)!);
   };

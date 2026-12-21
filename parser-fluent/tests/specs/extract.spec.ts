@@ -150,14 +150,34 @@ describe('extractParamsFactory', () => {
 
   it('reads a message nested as deep as Fluent compiles it', () => {
     const nested = (depth: number) => `${'{ FOO({ $n ->\n *[a] '.repeat(depth)}x${'\n}) }'.repeat(depth)}`;
+    const compiles = (depth: number) => {
+      try {
+        const [first] = new FluentResource(`m = ${nested(depth).replace(/\n/g, '\n    ')}\n`).body;
+
+        return first?.value !== null && first?.value !== undefined;
+      } catch (error) {
+        if (error instanceof RangeError) return false;
+        throw error;
+      }
+    };
+    const read: number[] = [];
 
     for (let depth = 100; depth <= 1000; depth += 100) {
-      const [first] = new FluentResource(`m = ${nested(depth).replace(/\n/g, '\n    ')}\n`).body;
-
-      if (first?.value !== null && first?.value !== undefined) {
+      if (compiles(depth)) {
         expect(extractParams(nested(depth))).toEqual([{ name: 'n', kind: 'unknown', optional: false }]);
+        read.push(depth);
       }
     }
+
+    expect(read.some((depth) => depth >= 700)).toBe(true);
+  });
+
+  it('reads a message with very many placeables or arguments', () => {
+    expect(extractParams('{ $a } '.repeat(200_000))).toEqual([{ name: 'a', kind: 'unknown', optional: false }]);
+    expect(extractParams(`{ FOO(${'$a, '.repeat(200_000)}$b) }`)).toEqual([
+      { name: 'a', kind: 'unknown', optional: false },
+      { name: 'b', kind: 'unknown', optional: false },
+    ]);
   });
 });
 
