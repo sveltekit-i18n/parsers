@@ -72,6 +72,16 @@ export namespace Parser {
   export type ExtractParams = P.ExtractParams;
 
   export type ExtractParamsFactory = P.ExtractParamsFactory<ExtractOptions>;
+
+  /**
+   * Reports the selectors a message states - each `plural`, `selectordinal`
+   * and `select` with the option keys it lists - so a catalogue checker can
+   * tell whether a locale's message has every branch the locale needs. Like
+   * `ExtractParams`, a named export rather than a member of the parser object.
+   */
+  export type ExtractSelectors = P.ExtractSelectors;
+
+  export type ExtractSelectorsFactory = P.ExtractSelectorsFactory<ExtractOptions>;
 }
 
 export type Config<Payload = Parser.PayloadDefault> = C.T<Parser.Params<Payload>, string>;

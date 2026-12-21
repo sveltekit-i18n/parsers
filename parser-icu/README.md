@@ -12,7 +12,7 @@ ICU message format parser for [@sveltekit-i18n/base](https://github.com/svelteki
 - 🔢 **Number formatting** – Locale-aware number display
 - 📅 **Date/time formatting** – Full internationalization support
 - 🔧 **Flexible** – Rich formatting options
-- 🧩 **Build-time extraction** – Read a catalogue for the parameters its messages name
+- 🧩 **Build-time extraction** – Read a catalogue for the parameters its messages name and the branches its selectors state
 - 📝 **TypeScript** – Full type support
 
 ## Installation
@@ -420,6 +420,23 @@ typegen({
 ```
 
 The plugin hands `options` to the factory as JSON, so only data reaches the extractor: `formatters` cannot be passed, and it changes nothing extraction reports.
+
+## Extracting Selectors
+
+`extractSelectorsFactory` is the other build-time export, the optional [selector extraction](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#message-selector-extraction) of the base parser contract: it reports each `plural`, `selectordinal` and `select` a message states, so a catalogue checker can tell whether a locale's message has every branch that locale needs - a Czech `plural` with only `one` and `other` has no branch of its own for `few`. Like `extractParamsFactory`, it is a named export a bundle that never reaches it drops, and it takes the same options.
+
+```typescript
+import { extractSelectorsFactory } from '@sveltekit-i18n/parser-icu';
+
+const extractSelectors = extractSelectorsFactory();
+
+extractSelectors.kinds; // ['plural', 'ordinal', 'select']
+
+extractSelectors('{count, plural, =0 {no photos} one {# photo} other {# photos}}');
+// -> [{ param: 'count', kind: 'plural', branches: ['=0', 'one', 'other'], fallback: 'other' }]
+```
+
+Each selector is reported where it stands, in the order the message states them, with its option keys as written - an exact match such as `=0` beside the categories - and `other` as the `fallback`, the branch every value no other branch takes renders through. `selectordinal` is `'ordinal'`. A selector inside a branch of another carries `when`, the enclosing branches outermost first. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
 
 ## Examples
 

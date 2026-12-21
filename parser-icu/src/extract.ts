@@ -77,6 +77,27 @@ const mergeKinds = (current: Kinds, next: BaseParser.ParamKind): Kinds => {
 type Branch = { param: string; branch: string };
 
 /**
+ * The AST of a message, read with the parser `intl-messageformat` compiles
+ * with, however many copies an install holds. `getAst()` reads the same AST at
+ * the cost of an instance, and the locale it resolves, per message. A
+ * catalogue leaf is arbitrary data and only text is a message; the ICU parser
+ * throws on anything else, and on text it cannot parse.
+ */
+const elementsOf = (message: unknown, options: Parser.ExtractOptions | undefined): MessageFormatElement[] | undefined => {
+  if (typeof message !== 'string') return undefined;
+
+  const parse = IntlMessageFormat.__parse;
+
+  if (parse === undefined) return undefined;
+
+  try {
+    return parse(message, options);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
  * Builds the extractor base's build-time contract describes, from the same
  * options `parser()` takes. They reach the same parse the runtime reaches, so
  * an option that changes what a message MEANS - `ignoreTag` makes `<b>x</b>`
@@ -90,24 +111,9 @@ type Branch = { param: string; branch: string };
  * the message use it.
  */
 export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (message) => {
-  // A catalogue leaf is arbitrary data; only text can name parameters. The
-  // ICU parser throws on anything else, and on text it cannot parse.
-  if (typeof message !== 'string') return [];
+  const elements = elementsOf(message, options);
 
-  // The parser `intl-messageformat` compiles with, however many copies an
-  // install holds. `getAst()` reads the same AST at the cost of an instance,
-  // and the locale it resolves, per message.
-  const parse = IntlMessageFormat.__parse;
-
-  if (parse === undefined) return [];
-
-  let elements: MessageFormatElement[];
-
-  try {
-    elements = parse(message, options);
-  } catch {
-    return [];
-  }
+  if (elements === undefined) return [];
 
   const order: string[] = [];
   const found = new Map<string, BaseParser.ParamSpec>();
@@ -171,4 +177,57 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
   walk(elements, []);
 
   return order.map((name) => found.get(name)!);
+};
+
+/**
+ * Builds the selector extractor base's build-time contract describes, from
+ * the options `extractParamsFactory()` takes, reading the same AST.
+ *
+ * Every `plural`, `selectordinal` and `select` is reported where it stands, in
+ * the order the message states them, with its option keys as written - `=0`
+ * and `one` alike - and `other`, the branch ICU takes for any value no other
+ * takes, as the fallback.
+ */
+export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
+  const extractSelectors = (message: BaseParser.Value) => {
+    const elements = elementsOf(message, options);
+
+    if (elements === undefined) return [];
+
+    const selectors: BaseParser.Selector[] = [];
+
+    const walk = (nodes: readonly MessageFormatElement[], when: readonly Branch[]) => {
+      nodes.forEach((node) => {
+        if (node.type === TYPE.tag) {
+          walk(node.children, when);
+
+          return;
+        }
+
+        if (node.type !== TYPE.select && node.type !== TYPE.plural) return;
+
+        const branches = Object.keys(node.options);
+        const kind = node.type === TYPE.select ? 'select' : node.pluralType === 'ordinal' ? 'ordinal' : 'plural';
+
+        selectors.push({
+          param: node.value,
+          kind,
+          branches,
+          // `requiresOtherClause: false` lets a message leave it out.
+          ...(branches.includes('other') ? { fallback: 'other' } : {}),
+          ...(when.length > 0 ? { when } : {}),
+        });
+
+        Object.entries(node.options).forEach(([branch, option]) => {
+          walk(option.value, [...when, { param: node.value, branch }]);
+        });
+      });
+    };
+
+    walk(elements, []);
+
+    return selectors;
+  };
+
+  return Object.assign(extractSelectors, { kinds: ['plural', 'ordinal', 'select'] as const });
 };

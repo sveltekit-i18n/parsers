@@ -1,6 +1,6 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import { describe, expect, it } from 'vitest';
-import parser, { extractParamsFactory } from '../../src';
+import parser, { extractParamsFactory, extractSelectorsFactory } from '../../src';
 import { TRANSLATIONS } from '../data';
 
 const initLocale = 'en';
@@ -12,6 +12,7 @@ const message = (locale: string, key: string) => {
 };
 
 const extractParams = extractParamsFactory();
+const extractSelectors = extractSelectorsFactory();
 
 // The build-time half of the base parser contract, reached through the same
 // entry point as the parser and built from the same options.
@@ -96,6 +97,88 @@ describe('extractParamsFactory', () => {
     try {
       expect(extractParams('Hi {name}')).toEqual([{ name: 'renamed', kind: 'unknown', optional: false }]);
       expect(parser({ onReport: null }).parse('Hi {name}', [{ renamed: 'there' }], initLocale, 'k')).toBe('Hi there');
+    } finally {
+      IntlMessageFormat.__parse = compiles;
+    }
+  });
+});
+
+describe('extractSelectorsFactory', () => {
+  it('names the kinds an ICU message can select by', () => {
+    expect(extractSelectors.kinds).toEqual(['plural', 'ordinal', 'select']);
+  });
+
+  it('lists the option keys of a plural, an ordinal and a select as written, other as the fallback', () => {
+    expect(extractSelectors(message(initLocale, 'common.plural'))).toEqual([
+      { param: 'value', kind: 'plural', branches: ['=0', '=1', 'other'], fallback: 'other' },
+    ]);
+    expect(extractSelectors(message(initLocale, 'common.selectordinal'))).toEqual([
+      { param: 'value', kind: 'ordinal', branches: ['one', 'two', 'few', 'other'], fallback: 'other' },
+    ]);
+    expect(extractSelectors(message(initLocale, 'common.select'))).toEqual([
+      { param: 'value', kind: 'select', branches: ['male', 'female', 'other'], fallback: 'other' },
+    ]);
+  });
+
+  it('lists an exact-number key beside the categories', () => {
+    expect(extractSelectors(message('cy', 'common.dogs_exact'))).toEqual([
+      { param: 'd', kind: 'plural', branches: ['zero', '=0', 'one', 'two', 'few', 'many', 'other'], fallback: 'other' },
+    ]);
+  });
+
+  it('reports a selector without other with no fallback', () => {
+    expect(extractSelectorsFactory({ requiresOtherClause: false })('{n, plural, one {# item}}')).toEqual([
+      { param: 'n', kind: 'plural', branches: ['one'] },
+    ]);
+  });
+
+  it('reports every selector where it stands, under the branches that enclose it', () => {
+    expect(extractSelectors('{a, select, x {{n, plural, one {<b>{m, selectordinal, other {#}}</b>} other {}}} other {}} {n, plural, other {#}}')).toEqual([
+      { param: 'a', kind: 'select', branches: ['x', 'other'], fallback: 'other' },
+      { param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other', when: [{ param: 'a', branch: 'x' }] },
+      {
+        param: 'm',
+        kind: 'ordinal',
+        branches: ['other'],
+        fallback: 'other',
+        when: [{ param: 'a', branch: 'x' }, { param: 'n', branch: 'one' }],
+      },
+      { param: 'n', kind: 'plural', branches: ['other'], fallback: 'other' },
+    ]);
+  });
+
+  it('names nothing for a message without a selector, a leaf that is no message, or one it cannot parse', () => {
+    expect(extractSelectors(message(initLocale, 'common.missing'))).toEqual([]);
+    expect(extractSelectors(message(initLocale, 'common.malformed'))).toEqual([]);
+    expect(extractSelectors(42)).toEqual([]);
+    expect(extractSelectors({ nested: 'object' })).toEqual([]);
+  });
+
+  it('is built from the options the parser beside it is built from', () => {
+    // A tag's attribute is no ICU syntax; with `ignoreTag` the tag is text.
+    const tagged = '<a href="/x">{n, plural, other {#}}</a>';
+
+    expect(extractSelectors(tagged)).toEqual([]);
+    expect(extractSelectorsFactory({ ignoreTag: true })(tagged)).toEqual([
+      { param: 'n', kind: 'plural', branches: ['other'], fallback: 'other' },
+    ]);
+  });
+
+  it('takes the diagnostic context the contract declares', () => {
+    const plural = message(initLocale, 'common.plural');
+
+    expect(extractSelectors(plural, { key: 'common.plural', locale: initLocale })).toEqual(extractSelectors(plural));
+  });
+
+  it('reads a message with the parser intl-messageformat compiles it with', () => {
+    const compiles = IntlMessageFormat.__parse!;
+
+    IntlMessageFormat.__parse = (text, options) => compiles(text.replace('{n,', '{renamed,'), options);
+
+    try {
+      expect(extractSelectors('{n, plural, other {#}}')).toEqual([
+        { param: 'renamed', kind: 'plural', branches: ['other'], fallback: 'other' },
+      ]);
     } finally {
       IntlMessageFormat.__parse = compiles;
     }
