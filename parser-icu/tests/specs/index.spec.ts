@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IntlMessageFormat } from 'intl-messageformat';
+import { IntlMessageFormat, type Formatters } from 'intl-messageformat';
 import parser, { Parser } from '../../src';
 import type { Parser as Shipped } from '../../dist';
 import { TRANSLATIONS } from '../data';
@@ -359,6 +359,50 @@ describe('formatters', () => {
     expect(parse('{d, date, y}', [{ d }, { date: { y: { year: 'numeric' } } }], 'en', 'a')).toBe('2024');
     expect(built).toHaveBeenCalledTimes(1);
   });
+  it("takes formatters typed with the host's Intl options or intl-messageformat's", () => {
+    const host: Shipped.Options = {
+      onReport: null,
+      formatters: {
+        getNumberFormat: (locales, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locales, options),
+        getDateTimeFormat: (locales, options?: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locales, options),
+        getPluralRules: (locales, options?: Intl.PluralRulesOptions) => new Intl.PluralRules(locales, options),
+      },
+    };
+    const required: Shipped.Options = {
+      onReport: null,
+      formatters: {
+        getNumberFormat: (locales: string | string[] | undefined, options: Intl.NumberFormatOptions) => new Intl.NumberFormat(locales, options),
+        getDateTimeFormat: (locales, options) => new Intl.DateTimeFormat(locales, options),
+        getPluralRules: (locales, options) => new Intl.PluralRules(locales, options),
+      },
+    };
+    const formatjs: Formatters = {
+      getNumberFormat: (locales, options) => new Intl.NumberFormat(locales, options as Intl.NumberFormatOptions),
+      getDateTimeFormat: (locales, options) => new Intl.DateTimeFormat(locales, options),
+      getPluralRules: (locales, options) => new Intl.PluralRules(locales, options),
+    };
+
+    for (const options of [host, required, { onReport: null, formatters: formatjs }]) {
+      expect(parser(options).parse('{n, number}', [{ n: 1234.5 }], 'en', 'a')).toBe('1,234.5');
+    }
+  });
+
+  it("passes intl-messageformat's number options to the formatters", () => {
+    const options: Shipped.Options = {
+      onReport: null,
+      formatters: {
+        getNumberFormat: (locales, format?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locales, format),
+        getDateTimeFormat: (locales, format) => new Intl.DateTimeFormat(locales, format),
+        getPluralRules: (locales, format) => new Intl.PluralRules(locales, format),
+      },
+    };
+    const formats: NonNullable<Shipped.Params[1]> = { number: { money: { style: 'currency', currency: 'EUR' } } };
+    const made = Object.values(formats.number ?? {}).map((format) => options.formatters?.getNumberFormat('en', format).format(2));
+
+    expect(made).toEqual(['€2.00']);
+    expect(options.formatters?.getNumberFormat('en', IntlMessageFormat.formats.number.percent).format(0.5)).toBe('50%');
+  });
+
   it('uses the formatters the options carry, as they are', () => {
     const getPluralRules = vi.fn((...args: ConstructorParameters<typeof Intl.PluralRules>) => new Intl.PluralRules(...args));
     const formatters = {

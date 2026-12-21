@@ -33,12 +33,25 @@ export namespace Parser {
   export type OnReport = (report: Report) => void;
 
   /**
-   * The options `parser()` takes: `intl-messageformat`'s own, plus where a
-   * diagnostic goes and how many compiled messages are kept. `onReport` is
-   * required, `null` included: this package writes to no channel of its own,
-   * so where a report goes is stated by whoever builds the parser.
+   * `intl-messageformat`'s formatters, with a number format's options also
+   * typed as TypeScript's own `Intl.NumberFormatOptions`.
    */
-  export type Options = IntlMessageFormatOptions & {
+  export type Formatters = Omit<import('intl-messageformat').Formatters, 'getNumberFormat'> & {
+    getNumberFormat(
+      locales?: string | string[],
+      options?: Intl.NumberFormatOptions | NonNullable<Parameters<import('intl-messageformat').Formatters['getNumberFormat']>[1]>,
+    ): Intl.NumberFormat;
+  };
+
+  /**
+   * The options `parser()` takes: `intl-messageformat`'s own, with `formatters`
+   * as `Formatters`, plus where a diagnostic goes and how many compiled messages
+   * are kept. `onReport` is required, `null` included: this package writes to
+   * no channel of its own, so where a report goes is stated by whoever builds
+   * the parser.
+   */
+  export type Options = Omit<IntlMessageFormatOptions, 'formatters'> & {
+    formatters?: Formatters;
     onReport: OnReport | null | undefined;
     /**
      * How many compiled messages the parser keeps, one count across every

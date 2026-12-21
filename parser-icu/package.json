@@ -19,7 +19,7 @@
   },
   "scripts": {
     "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.json --target esnext",
     "typecheck:shipped": "tsc -p tests/types/shipped",
     "pretest": "npm run build && npm run typecheck && npm run typecheck:shipped",
     "test": "vitest run",
