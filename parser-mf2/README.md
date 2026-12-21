@@ -12,7 +12,7 @@
 - 🔢 **Number formatting** – `:number`, `:integer`, `:currency`, `:percent`, `:unit`
 - 📅 **Date/time formatting** – `:date`, `:datetime`, `:time`, registered out of the box
 - 🔧 **Custom functions** – Register your own, or replace a built-in one
-- 🧩 **Build-time extraction** – Read a catalogue for the parameters its messages name
+- 🧩 **Build-time extraction** – Read a catalogue for the parameters its messages name and the branches its selectors state
 - 📝 **TypeScript** – Full type support
 
 ## Installation
@@ -470,6 +470,23 @@ typegen({ config: 'src/lib/translations/index.ts', extractParams: { from: '@svel
 ```
 
 No option is needed, since none changes what a message names. The plugin hands any it is given to the factory as JSON, so `functions` could not reach the extractor either.
+
+## Extracting Selectors
+
+`extractSelectorsFactory` is the other build-time export, the optional [selector extraction](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#message-selector-extraction) of the base parser contract: it reports each selector of a `.match`, so a catalogue checker can tell whether a locale's message has every branch that locale needs - a Czech plural with only `one` and `*` has no variant of its own for `few`. Like `extractParamsFactory`, it is a named export a bundle that never reaches it drops, and it takes the same options.
+
+```typescript
+import { extractSelectorsFactory } from '@sveltekit-i18n/parser-mf2';
+
+const extractSelectors = extractSelectorsFactory();
+
+extractSelectors.kinds; // ['plural', 'ordinal', 'select']
+
+extractSelectors('.input {$count :integer}\n.match $count\n0 {{No photos.}}\none {{One photo.}}\n* {{{$count} photos.}}');
+// -> [{ param: 'count', kind: 'plural', branches: ['0', 'one', '*'], fallback: '*' }]
+```
+
+Each selector is reported by its position in the `.match`, as a selection of the payload variable it reads, through any `.local` in between, with the keys its variants list at that position as written and `*`, the catch-all, as the `fallback`. `:number`, `:integer`, `:offset` and `:percent` select by plural category (`'plural'`), by ordinal one under `select=ordinal` (`'ordinal'`) and by the value alone under `select=exact` (`'select'`); `:string` selects by the value (`'select'`). A selector that reads no payload variable, one through a function that does not select or through one `functions` replaces, and one whose `select` option the formatter rejects - a variable, or one a local carries without a literal of its own - are not reported. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
 
 ## Examples
 

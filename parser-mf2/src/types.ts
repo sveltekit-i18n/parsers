@@ -76,6 +76,16 @@ export namespace Parser {
   export type ExtractParams = BaseParser.ExtractParams;
 
   export type ExtractParamsFactory = BaseParser.ExtractParamsFactory<ExtractOptions>;
+
+  /**
+   * Reports the selectors a message states - each selector of a `.match` with
+   * the keys its variants list - so a catalogue checker can tell whether a
+   * locale's message has every branch the locale needs. Like `ExtractParams`,
+   * a named export rather than a member of the parser object.
+   */
+  export type ExtractSelectors = BaseParser.ExtractSelectors;
+
+  export type ExtractSelectorsFactory = BaseParser.ExtractSelectorsFactory<ExtractOptions>;
 }
 
 /** The base config carrying this parser, typed by the payload the messages expect. */

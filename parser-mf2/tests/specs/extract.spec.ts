@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import parser, { extractParamsFactory } from '../../src';
+import parser, { extractParamsFactory, extractSelectorsFactory } from '../../src';
 import { TRANSLATIONS } from '../data';
 
 const initLocale = 'en';
@@ -158,5 +158,103 @@ describe('extractParamsFactory', () => {
     const greeting = message(initLocale, 'common.greeting');
 
     expect(extractParams(greeting, { key: 'common.greeting', locale: initLocale })).toEqual(extractParams(greeting));
+  });
+});
+
+const extractSelectors = extractSelectorsFactory();
+
+const render = (source: string, payload: Record<string, unknown>, locale = initLocale) => parser({ onReport: null }).parse(source, [payload], locale, 'key');
+
+describe('extractSelectorsFactory', () => {
+  it('declares the kinds of selection it reports', () => {
+    expect(extractSelectors.kinds).toEqual(['plural', 'ordinal', 'select']);
+  });
+
+  it('reports each selector of a match with the keys its variants list and the catch-all as the fallback', () => {
+    expect(extractSelectors(message(initLocale, 'common.plural'))).toEqual([
+      { param: 'count', kind: 'plural', branches: ['0', 'one', '*'], fallback: '*' },
+    ]);
+    expect(extractSelectors(message(initLocale, 'common.select'))).toEqual([
+      { param: 'gender', kind: 'select', branches: ['male', 'female', '*'], fallback: '*' },
+    ]);
+    expect(extractSelectors(message('cy', 'common.dogs_exact'))).toEqual([
+      { param: 'd', kind: 'plural', branches: ['zero', '0', 'one', 'two', 'few', 'many', '*'], fallback: '*' },
+    ]);
+  });
+
+  it('reports each position of a match apart, its keys listed once each', () => {
+    const branches = ['zero', 'one', 'two', 'few', 'many', '*'];
+
+    expect(extractSelectors(message('cy', 'common.pets'))).toEqual([
+      { param: 'd', kind: 'plural', branches, fallback: '*' },
+      { param: 'c', kind: 'plural', branches, fallback: '*' },
+    ]);
+  });
+
+  it('names a numeric selection by the select option the formatter selects by', () => {
+    const ordinal = '.input {$n :integer select=ordinal}\n.match $n\none {{{$n}st}}\ntwo {{{$n}nd}}\n* {{{$n}th}}';
+    const exact = '.input {$n :number select=exact}\n.match $n\n1 {{one}}\none {{category}}\n* {{other}}';
+
+    expect(extractSelectors(ordinal)).toEqual([{ param: 'n', kind: 'ordinal', branches: ['one', 'two', '*'], fallback: '*' }]);
+    expect(render(ordinal, { n: 2 })).toBe('2nd');
+    expect(extractSelectors(exact)).toEqual([{ param: 'n', kind: 'select', branches: ['1', 'one', '*'], fallback: '*' }]);
+    expect(render(exact, { n: 1.0 })).toBe('one');
+    expect(render(exact, { n: 21 })).toBe('other');
+    expect(extractSelectors('.input {$n :number select=plural}\n.match $n\none {{one}}\n* {{other}}')).toEqual([
+      { param: 'n', kind: 'plural', branches: ['one', '*'], fallback: '*' },
+    ]);
+    expect(extractSelectors('.input {$n :percent}\n.match $n\none {{one}}\n* {{other}}')).toEqual([
+      { param: 'n', kind: 'plural', branches: ['one', '*'], fallback: '*' },
+    ]);
+  });
+
+  it('follows a local to the payload key it reads, through the options its value carries', () => {
+    const local = '.local $m = {$n :offset subtract=1}\n.match $m\none {{one}}\n* {{other}}';
+    const carried = '.input {$n :number select=ordinal}\n.local $m = {$n :offset add=1 select=|ordinal|}\n.match $m\ntwo {{2nd}}\n* {{other}}';
+    // The formatter refuses to select by a `select` option no literal of the
+    // selecting expression states.
+    const refused = '.input {$n :number select=ordinal}\n.local $m = {$n :integer}\n.match $m\ntwo {{2nd}}\n* {{other}}';
+
+    expect(extractSelectors(local)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', '*'], fallback: '*' }]);
+    expect(render(local, { n: 2 })).toBe('one');
+    expect(extractSelectors(carried)).toEqual([{ param: 'n', kind: 'ordinal', branches: ['two', '*'], fallback: '*' }]);
+    expect(render(carried, { n: 1 })).toBe('2nd');
+    expect(extractSelectors(refused)).toEqual([]);
+    expect(render(refused, { n: 2 })).toBe('other');
+  });
+
+  it('reports no selection it cannot name', () => {
+    // A variable `select` option, which the formatter rejects.
+    expect(extractSelectors('.input {$n :number select=$kind}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
+    // A `select` value `Intl.PluralRules` does not take.
+    expect(extractSelectors('.input {$n :number select=cardinal}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
+    // A function that does not select.
+    expect(extractSelectors('.input {$n :currency currency=EUR}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
+    expect(extractSelectors('.input {$d :datetime}\n.match $d\n* {{other}}')).toEqual([]);
+    // A selector on no payload key.
+    expect(extractSelectors('.local $n = {1 :number}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
+    // A message without a match.
+    expect(extractSelectors(message(initLocale, 'common.number'))).toEqual([]);
+  });
+
+  it('reports no selection through a function the options replace', () => {
+    const select = message(initLocale, 'common.select');
+    const extract = extractSelectorsFactory({ functions: { string: () => ({ type: 'custom', toString: () => '' }) } });
+
+    expect(extract(select)).toEqual([]);
+    expect(extract(message(initLocale, 'common.plural'))).toEqual(extractSelectors(message(initLocale, 'common.plural')));
+  });
+
+  it('reports nothing for a catalogue leaf that is no message', () => {
+    expect(extractSelectors(message(initLocale, 'common.unannotated'))).toEqual([]);
+    expect(extractSelectors('.match {{unterminated')).toEqual([]);
+    expect(extractSelectors(42)).toEqual([]);
+    expect(extractSelectors({ type: 'select' })).toEqual([]);
+  });
+
+  it('takes the diagnostic context the contract declares, and reads the message without it', () => {
+    const plural = message(initLocale, 'common.plural');
+
+    expect(extractSelectors(plural, { key: 'common.plural', locale: initLocale })).toEqual(extractSelectors(plural));
   });
 });
