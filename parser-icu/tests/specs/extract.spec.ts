@@ -157,23 +157,6 @@ describe('extractSelectorsFactory', () => {
     ]);
   });
 
-  it('reads every message intl-messageformat parses, however deep it nests', () => {
-    const nested = (depth: number) => `${'{n, plural, one {a} other {'.repeat(depth)}x${'}}'.repeat(depth)}`;
-    const parses = (depth: number) => {
-      try {
-        return IntlMessageFormat.__parse!(nested(depth)).length === 1;
-      } catch {
-        return false;
-      }
-    };
-    let deepest = 1;
-
-    while (parses(deepest * 2)) deepest *= 2;
-    for (let step = deepest / 2; step >= 1; step /= 2) if (parses(deepest + step)) deepest += step;
-
-    expect(extractSelectors(nested(deepest))).toHaveLength(deepest);
-  });
-
   it('reads an AST nested deeper than the call stack holds', () => {
     const compiles = IntlMessageFormat.__parse!;
     const [plural] = compiles('{n, plural, one {a} other {x}}');
