@@ -152,8 +152,8 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
   // An explicit stack, not recursion: the parser's own depth limit depends on
   // the engine and on how warm it is, and the walk must reach whatever it
   // returns. Pushed in reverse, so the nodes come off in document order. A
-  // branch waits with its parent's `when`, so only the branch being walked
-  // holds a list of its own.
+  // branch waits with its parent's `when`, so only the branches on the path
+  // being walked hold a list of their own, never their waiting siblings.
   type Item =
     | { node: MessageFormatElement; when: readonly Branch[] }
     | { nodes: readonly MessageFormatElement[]; when: readonly Branch[]; branch: Branch };
