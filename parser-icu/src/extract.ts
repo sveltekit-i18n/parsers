@@ -149,26 +149,46 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
     });
   };
 
-  const walk = (nodes: readonly MessageFormatElement[], when: readonly Branch[]) => {
-    nodes.forEach((node) => {
-      record(node, when);
+  // An explicit stack, not recursion: the parser's own depth limit depends on
+  // the engine and on how warm it is, and the walk must reach whatever it
+  // returns. Pushed in reverse, so the nodes come off in document order. A
+  // branch waits with its parent's `when`, so only the branches on the path
+  // being walked hold a list of their own, never their waiting siblings.
+  type Item =
+    | { node: MessageFormatElement; when: readonly Branch[] }
+    | { nodes: readonly MessageFormatElement[]; when: readonly Branch[]; branch: Branch };
 
-      if (node.type === TYPE.tag) {
-        // A tag selects nothing, so its children are not under a branch.
-        walk(node.children, when);
-
-        return;
-      }
-
-      if (node.type === TYPE.select || node.type === TYPE.plural) {
-        Object.entries(node.options).forEach(([branch, option]) => {
-          walk(option.value, [...when, { param: node.value, branch }]);
-        });
-      }
-    });
+  const stack: Item[] = [];
+  const push = (nodes: readonly MessageFormatElement[], when: readonly Branch[]) => {
+    for (let index = nodes.length - 1; index >= 0; index -= 1) stack.push({ node: nodes[index], when });
   };
 
-  walk(elements, []);
+  push(elements, []);
+
+  for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
+    if ('branch' in item) {
+      push(item.nodes, [...item.when, item.branch]);
+
+      continue;
+    }
+
+    const { node, when } = item;
+
+    record(node, when);
+
+    if (node.type === TYPE.tag) {
+      // A tag selects nothing, so its children are not under a branch.
+      push(node.children, when);
+    } else if (node.type === TYPE.select || node.type === TYPE.plural) {
+      const branches = Object.entries(node.options);
+
+      for (let index = branches.length - 1; index >= 0; index -= 1) {
+        const [branch, option] = branches[index];
+
+        stack.push({ nodes: option.value, when, branch: { param: node.value, branch } });
+      }
+    }
+  }
 
   return order.map((name) => found.get(name)!);
 };
