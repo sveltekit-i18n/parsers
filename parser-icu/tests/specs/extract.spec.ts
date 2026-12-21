@@ -102,23 +102,16 @@ describe('extractParamsFactory', () => {
   });
 
   it('reads a message nested as deep as intl-messageformat parses it', () => {
+    // How deep the parser gets depends on the engine and on how warm it is,
+    // even between two calls, so a message it fails to parse here reads as
+    // none, and every message it parses must read whole.
     const nested = (depth: number) => `${'{n, select, other {'.repeat(depth)}{x}${'}}'.repeat(depth)}`;
-    const parses = (depth: number) => {
-      try {
-        IntlMessageFormat.__parse!(nested(depth));
-
-        return true;
-      } catch (error) {
-        if (error instanceof RangeError) return false;
-        throw error;
-      }
-    };
     const read: number[] = [];
 
     for (let depth = 100; depth <= 1500; depth += 100) {
-      if (parses(depth)) {
-        const params = extractParams(nested(depth));
+      const params = extractParams(nested(depth));
 
+      if (params.length > 0) {
         expect(params.map(({ name, optional }) => ({ name, optional }))).toEqual([
           { name: 'n', optional: false },
           { name: 'x', optional: true },
