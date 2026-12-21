@@ -61,7 +61,8 @@ Official message parsers for the
   bundles of `dist/`, the dependencies included, and a bundle of `parser()`
   alone must come out byte for byte as it does with `src/extract.ts` emptied,
   the source modules kept as side effects since the build flattens them into
-  one, which keeps `extractParamsFactory` out of an app that never imports it.
+  one, which keeps `extractParamsFactory` and `extractSelectorsFactory` out
+  of an app that never imports them.
   `bench-parser-<package>.yml` runs it on every pull request that changes the
   package's source, build config, manifest, lockfile or `bench/`, or the
   shared `bench/`, through the reusable `bench.yml`, and posts the table
