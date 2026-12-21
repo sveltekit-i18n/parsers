@@ -159,7 +159,7 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
       // The inline default renders under no branch the selection lists.
       if (inlineDefault) children.push({ nodes: inlineDefault.nodes, next: 0, when, depth: depth + 1 });
 
-      frames.push(...children.reverse());
+      for (let child = children.length - 1; child >= 0; child -= 1) frames.push(children[child]);
     }
 
     return selectors;

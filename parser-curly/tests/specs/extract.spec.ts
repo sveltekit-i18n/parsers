@@ -138,6 +138,18 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors(`${'{{n:plural; one:'.repeat(depth)}x${';}}'.repeat(depth)}`)).toHaveLength(8);
   });
 
+  it('reads a placeholder with more options than a call takes arguments', () => {
+    const width = 200_000;
+    const wide = `{{g; ${Array.from({ length: width }, (_, i) => `k${i}:{{n:plural; one:v;}};`).join(' ')}}}`;
+    const selectors = extractSelectors(wide);
+
+    expect(parser({ onReport: null }).parse(wide, [{ g: `k${width - 1}`, n: 1 }], initLocale, 'k')).toBe('v');
+    expect(selectors).toHaveLength(width + 1);
+    expect(selectors[0].branches).toHaveLength(width);
+    expect(selectors[1]).toEqual({ param: 'n', kind: 'plural', branches: ['one'], when: [{ param: 'g', branch: 'k0' }] });
+    expect(selectors.at(-1)).toEqual({ param: 'n', kind: 'plural', branches: ['one'], when: [{ param: 'g', branch: `k${width - 1}` }] });
+  });
+
   it('reports nothing under a branch an earlier key of the same value shadows', () => {
     const render = (source: string, values: Record<string, unknown>) => parser({ onReport: null }).parse(source, [values], initLocale, 'k');
     const eq = '{{g; x:a; X:{{n:plural; one:b;}};}}';
