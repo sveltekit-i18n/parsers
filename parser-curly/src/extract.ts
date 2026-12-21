@@ -77,9 +77,9 @@ const read = (placeholder: Cst.Placeholder): Read => {
  * the placeholders resolution finds.
  *
  * Every `plural`, `ordinal` and `eq` selection over a key is reported where it
- * stands, with its option keys as written, each once. None has a fallback:
- * `default` names no category and also answers an absent value. A selection a
- * custom modifier replaces is that modifier's, and is not reported.
+ * stands, with its option keys by their value, unescaped, each once. None has
+ * a fallback: `default` names no category and also answers an absent value. A
+ * selection a custom modifier replaces is that modifier's, and is not reported.
  */
 export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
   const custom = registered(options);

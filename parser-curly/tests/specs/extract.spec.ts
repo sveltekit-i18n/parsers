@@ -70,7 +70,7 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors.kinds).toEqual(['plural', 'ordinal', 'select']);
   });
 
-  it('lists the option keys of a plural, an ordinal and an eq selection as written, with no fallback', () => {
+  it('lists the option keys of a plural, an ordinal and an eq selection, with no fallback', () => {
     expect(extractSelectors('{{n:plural; one:item; other:items; default:-;}}')).toEqual([
       { param: 'n', kind: 'plural', branches: ['one', 'other'] },
     ]);
@@ -81,6 +81,17 @@ describe('extractSelectorsFactory', () => {
       { param: 'g', kind: 'select', branches: ['male', 'female'] },
       { param: 'g', kind: 'select', branches: ['x'] },
     ]);
+  });
+
+  it('names each option key by its value, as the modifier compares it', () => {
+    const escaped = '{{g; a\\:b:colon; default:none;}}';
+    const padded = '{{g;  male  :He; default:-;}}';
+    const render = (source: string, g: string) => parser({ onReport: null }).parse(source, [{ g }], initLocale, 'k');
+
+    expect(extractSelectors(escaped)).toEqual([{ param: 'g', kind: 'select', branches: ['a:b'] }]);
+    expect(render(escaped, 'a:b')).toBe('colon');
+    expect(extractSelectors(padded)).toEqual([{ param: 'g', kind: 'select', branches: ['male'] }]);
+    expect(render(padded, 'male')).toBe('He');
   });
 
   it('lists an exact-number key beside the categories', () => {
