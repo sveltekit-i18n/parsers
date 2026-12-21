@@ -161,6 +161,16 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors(plural)).toEqual([{ param: 'c', kind: 'plural', branches: ['1', '1.0', 'one'] }]);
   });
 
+  it('reads a key of whitespace alone as no number, which shadows none', () => {
+    const blank = '{{n:plural; \\ :a; 0:{{m:plural; one:b; other:c;}}; other:z;}}';
+
+    expect(parser({ onReport: null }).parse(blank, [{ n: 0, m: 1 }], initLocale, 'k')).toBe('b');
+    expect(extractSelectors(blank)).toEqual([
+      { param: 'n', kind: 'plural', branches: [' ', '0', 'other'] },
+      { param: 'm', kind: 'plural', branches: ['one', 'other'], when: [{ param: 'n', branch: '0' }] },
+    ]);
+  });
+
   it('reports no selection over no key, no comparison, and no modifier nobody registered', () => {
     expect(extractSelectors('{{:eq; x:{{n:plural; one:a;}}; default:-;}} {{; x:{{n:plural; one:a;}};}}')).toEqual([]);
     expect(parser({ onReport: null }).parse('{{:eq; x:{{n:plural; one:a;}}; default:-;}}', [{ '': 'x', n: 1 }], initLocale, 'k')).toBe('-');
@@ -190,6 +200,15 @@ describe('extractSelectorsFactory', () => {
 
     expect(parser({ customModifiers: callable, onReport: null }).parse(replaced, [{ n: 1 }], initLocale, 'k')).toBe('1');
     expect(extractSelectorsFactory({ customModifiers: callable })(replaced)).toEqual([]);
+
+    // The parser reads `customModifiers` only as an own, enumerable option.
+    const inherited = Object.assign(Object.create({ customModifiers }) as object, { onReport: null });
+    const hidden = Object.defineProperty({ onReport: null }, 'customModifiers', { value: customModifiers, enumerable: false });
+
+    [inherited, hidden].forEach((options) => {
+      expect(parser(options).parse(replaced, [{ n: 1 }], initLocale, 'k')).toBe('a');
+      expect(extractSelectorsFactory(options)(replaced)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', 'other'] }]);
+    });
   });
 
   it('takes the diagnostic context the contract declares', () => {

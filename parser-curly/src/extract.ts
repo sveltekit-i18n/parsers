@@ -21,15 +21,16 @@ type Branch = { param: string; branch: string };
 const SELECTIONS: Readonly<Record<string, BaseParser.Selector['kind']>> = { plural: 'plural', ordinal: 'ordinal', eq: 'select' };
 
 // The names `customModifiers` registers a function under, read as the format
-// reads them once, when the parser is built: the own, enumerable entries of an
-// object or a function, each read on its own.
+// reads them once, when the parser is built: from an own, enumerable
+// `customModifiers`, the own, enumerable entries of an object or a function,
+// each read on its own.
 const registered = (options: { customModifiers?: unknown } | undefined): ReadonlySet<string> => {
   const names = new Set<string>();
   let custom: unknown;
   let keys: string[];
 
   try {
-    custom = options?.customModifiers;
+    custom = options && Object.getOwnPropertyDescriptor(options, 'customModifiers')?.enumerable ? options.customModifiers : undefined;
     keys = (typeof custom === 'object' && custom !== null) || typeof custom === 'function' ? Object.keys(custom) : [];
   } catch {
     return names;
@@ -51,12 +52,12 @@ const registered = (options: { customModifiers?: unknown } | undefined): Readonl
 const NESTING_LIMIT = 8;
 
 // How the format tells two option keys apart: `eq` compares them lowercased,
-// `plural` and `ordinal` by their number where they spell one. A key equal to
-// an earlier one is never selected.
+// `plural` and `ordinal` by their number where they spell one, which a key of
+// whitespace alone does not. A key equal to an earlier one is never selected.
 const sameKey = (kind: BaseParser.Selector['kind']) => (key: string): string => {
   if (kind === 'select') return `s${key.toLowerCase()}`;
 
-  const number = Number(key);
+  const number = key.trim() === '' ? Number.NaN : Number(key);
 
   return Number.isFinite(number) ? `n${number}` : `k${key}`;
 };
