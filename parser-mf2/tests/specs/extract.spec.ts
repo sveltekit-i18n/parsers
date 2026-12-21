@@ -168,6 +168,7 @@ const render = (source: string, payload: Record<string, unknown>, locale = initL
 describe('extractSelectorsFactory', () => {
   it('declares the kinds of selection it reports', () => {
     expect(extractSelectors.kinds).toEqual(['plural', 'ordinal', 'select']);
+    expect(Object.isFrozen(extractSelectors.kinds)).toBe(true);
   });
 
   it('reports each selector of a match with the keys its variants list and the catch-all as the fallback', () => {
@@ -187,8 +188,17 @@ describe('extractSelectorsFactory', () => {
 
     expect(extractSelectors(quoted)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', '*', '1.0'], fallback: '*' }]);
     expect(render(quoted, { n: 1 })).toBe('quoted one');
-    // `|*|` is a literal no value equals, and `1.0` no number formats as.
+    // To a numeric selector `|*|` is a literal no value equals, and `1.0` no
+    // number formats as.
     expect(render(quoted, { n: 2 })).toBe('other');
+  });
+
+  it('names a `|*|` key of a string selector as the catch-all, which it is not', () => {
+    const star = '.input {$g :string}\n.match $g\n|*| {{literal star}}\n* {{other}}';
+
+    expect(extractSelectors(star)).toEqual([{ param: 'g', kind: 'select', branches: ['*'], fallback: '*' }]);
+    expect(render(star, { g: '*' })).toBe('literal star');
+    expect(render(star, { g: 'x' })).toBe('other');
   });
 
   it('reports each position of a match apart, its keys listed once each', () => {
@@ -209,9 +219,6 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors(exact)).toEqual([{ param: 'n', kind: 'select', branches: ['1', 'one', '*'], fallback: '*' }]);
     expect(render(exact, { n: 1.0 })).toBe('one');
     expect(render(exact, { n: 21 })).toBe('other');
-    expect(extractSelectors('.input {$n :number select=plural}\n.match $n\none {{one}}\n* {{other}}')).toEqual([
-      { param: 'n', kind: 'plural', branches: ['one', '*'], fallback: '*' },
-    ]);
     expect(extractSelectors('.input {$n :percent}\n.match $n\none {{one}}\n* {{other}}')).toEqual([
       { param: 'n', kind: 'plural', branches: ['one', '*'], fallback: '*' },
     ]);
@@ -237,6 +244,17 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors('.input {$n :number select=$kind}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
     // A `select` value `Intl.PluralRules` does not take.
     expect(extractSelectors('.input {$n :number select=cardinal}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
+    // Nor `plural`, however it is spelled or carried: the formatter hands it
+    // on as the type, which `Intl.PluralRules` names `cardinal`.
+    [
+      '.input {$n :number select=plural}\n.match $n\none {{one}}\n* {{other}}',
+      '.input {$n :integer select=|plural|}\n.match $n\none {{one}}\n* {{other}}',
+      '.input {$n :number select=plural}\n.local $m = {$n :percent select=plural}\n.match $m\none {{one}}\n* {{other}}',
+      '.local $m = {$n :number select=plural}\n.match $m\none {{one}}\n* {{other}}',
+    ].forEach((plural) => {
+      expect(extractSelectors(plural)).toEqual([]);
+      expect(render(plural, { n: 1 })).toBe('other');
+    });
     // A function that does not select.
     expect(extractSelectors('.input {$n :currency currency=EUR}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);
     expect(extractSelectors('.input {$d :datetime}\n.match $d\n* {{other}}')).toEqual([]);
@@ -252,6 +270,16 @@ describe('extractSelectorsFactory', () => {
 
     expect(extract(select)).toEqual([]);
     expect(extract(message(initLocale, 'common.plural'))).toEqual(extractSelectors(message(initLocale, 'common.plural')));
+  });
+
+  it('takes no functions as the parser does, and reads only those it spreads in', () => {
+    const select = message(initLocale, 'common.select');
+    const hidden = Object.defineProperty({}, 'string', { value: () => ({ type: 'custom', toString: () => '' }), enumerable: false });
+
+    expect(render(select, { gender: 'female' })).toBe(parser({ functions: null, onReport: null } as never).parse(select, [{ gender: 'female' }], initLocale, 'key'));
+    expect(extractSelectorsFactory({ functions: null } as never)(select)).toEqual(extractSelectors(select));
+    expect(parser({ functions: hidden, onReport: null }).parse(select, [{ gender: 'female' }], initLocale, 'key')).toBe(render(select, { gender: 'female' }));
+    expect(extractSelectorsFactory({ functions: hidden })(select)).toEqual(extractSelectors(select));
   });
 
   it('reports nothing for a catalogue leaf that is no message', () => {

@@ -218,12 +218,13 @@ const NUMERIC = new Set(['number', 'integer', 'offset', 'percent', 'currency', '
 /**
  * The kind of a numeric selection by the `select` option its value carries:
  * a plural category, an ordinal one, or the value itself. Any other value
- * makes `Intl.PluralRules` throw, and one not known here may be any of them.
+ * makes `Intl.PluralRules` throw - `plural` too, which the formatter hands on
+ * as the type `Intl.PluralRules` names `cardinal` - and one not known here may
+ * be any of them.
  */
 const numericKind = (select: string | true | undefined): BaseParser.Selector['kind'] | undefined => {
   switch (select) {
-    case undefined:
-    case 'plural': return 'plural';
+    case undefined: return 'plural';
     case 'ordinal': return 'ordinal';
     case 'exact': return 'select';
     default: return undefined;
@@ -242,11 +243,13 @@ const numericKind = (select: string | true | undefined): BaseParser.Selector['ki
  * category, by ordinal one under `select=ordinal` and by the value alone
  * under `select=exact`, and `:string` by the value. A selector on no payload
  * key, through a function that does not select or through one `functions`
- * replaces, or whose `select` option the formatter rejects, is not reported.
+ * replaces, or whose `select` option selects by none of these, is not
+ * reported.
  */
 export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
-  const functions = options?.functions;
-  const replaced = (name: string) => functions !== undefined && Object.hasOwn(functions, name);
+  // The parser spreads `functions` over the draft ones, which copies its own
+  // enumerable entries alone.
+  const replaced = new Set(Object.keys(options?.functions ?? {}));
 
   const extractSelectors = (message: BaseParser.Value) => {
     const model = modelOf(message);
@@ -273,7 +276,7 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
       const select = stated?.select;
       const literal = select?.type === 'literal';
 
-      if (replaced(fn) || !(fn === 'string' || NUMERIC.has(fn))) {
+      if (replaced.has(fn) || !(fn === 'string' || NUMERIC.has(fn))) {
         sources.set(name, { param: inner.param });
 
         return;
@@ -322,5 +325,5 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
     });
   };
 
-  return Object.assign(extractSelectors, { kinds: ['plural', 'ordinal', 'select'] as const });
+  return Object.assign(extractSelectors, { kinds: Object.freeze(['plural', 'ordinal', 'select'] as const) });
 };

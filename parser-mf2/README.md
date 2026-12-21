@@ -25,7 +25,7 @@ npm install @sveltekit-i18n/parser-mf2
 
 **Note:** This parser has one external dependency (`messageformat`), which is installed automatically.
 
-**Requirements:** Node.js 22.12, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only, expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) v3 as a peer dependency, and builds on `messageformat` v4. The examples use base 3.1: its loader spelling - `namespace`, and one descriptor listing several locales - and its `@sveltekit-i18n/base/kit` subpath. On base 3.0 write `key` and one descriptor per locale, whose loader names its own file, since 3.0 passes it no `namespace`: `{ locale: 'en', key: 'common', loader: async () => (await import('./en/common.json')).default }`.
+**Requirements:** Node.js 22.12, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only, expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) 3.7 or newer as a peer dependency, whose selector types its declarations name, and builds on `messageformat` v4.
 
 ## Usage
 
@@ -462,7 +462,7 @@ Build the extractor from the same options `parser()` is built from, for symmetry
 
 Only the text of a message is scanned. A translation leaf that is not text names no parameters rather than throwing, and neither does a message this parser cannot compile.
 
-This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so on base 3.1 there is nothing to wire ([an older core](https://github.com/sveltekit-i18n/typegen#3-nothing-to-wire-on-a-31-core) takes a cast). It is told which package the extractor comes from:
+This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so there is nothing to wire. It is told which package the extractor comes from:
 
 ```javascript
 // vite.config.js
@@ -486,7 +486,7 @@ extractSelectors('.input {$count :integer}\n.match $count\n0 {{No photos.}}\none
 // -> [{ param: 'count', kind: 'plural', branches: ['0', 'one', '*'], fallback: '*' }]
 ```
 
-Each selector is reported by its position in the `.match`, as a selection of the payload variable it reads, through any `.local` in between, with the keys its variants list at that position, each by its value - a quoted `|one|` as `one`, a number in its own spelling, and the nameless catch-all as `*`, which a quoted `|*|`, a literal no value equals, also reads as - and `*`, the catch-all, as the `fallback`. `:number`, `:integer`, `:offset` and `:percent` select by plural category (`'plural'`), by ordinal one under `select=ordinal` (`'ordinal'`) and by the value alone under `select=exact` (`'select'`); `:string` selects by the value (`'select'`). A selector that reads no payload variable, one through a function that does not select or through one `functions` replaces, and one whose `select` option the formatter rejects - a variable, or one a local carries without a literal of its own - are not reported. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
+Each selector is reported by its position in the `.match`, as a selection of the payload variable it reads, through any `.local` in between, with the keys its variants list at that position, each by its value - a quoted `|one|` as `one`, a number in its own spelling, and the nameless catch-all as `*`, which a quoted `|*|` also reads as - and `*`, the catch-all, as the `fallback`. `:number`, `:integer`, `:offset` and `:percent` select by plural category (`'plural'`), by ordinal one under `select=ordinal` (`'ordinal'`) and by the value alone under `select=exact` (`'select'`); `:string` selects by the value (`'select'`). A selector that reads no payload variable, one through a function that does not select or through one `functions` replaces, and one whose `select` option selects by none of these - a variable, one a local carries without a literal of its own, or `plural`, which the formatter hands `Intl.PluralRules` as a type it rejects, so the message renders its `*` variant - are not reported. To a numeric selector a quoted `|*|` is a literal no value equals, as `1.0` is one no number formats as; a `:string` selector selects it for the value `*`, a branch apart from the catch-all, which `branches` lists once, as `*`. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
 
 ## Examples
 
