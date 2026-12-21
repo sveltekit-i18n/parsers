@@ -21,17 +21,44 @@ type Branch = { param: string; branch: string };
 const SELECTIONS: Readonly<Record<string, BaseParser.Selector['kind']>> = { plural: 'plural', ordinal: 'ordinal', eq: 'select' };
 
 // The names `customModifiers` registers a function under, read as the format
-// reads them once, when the parser is built: own, enumerable entries.
+// reads them once, when the parser is built: the own, enumerable entries of an
+// object or a function, each read on its own.
 const registered = (options: { customModifiers?: unknown } | undefined): ReadonlySet<string> => {
+  const names = new Set<string>();
+  let custom: unknown;
+  let keys: string[];
+
   try {
-    const custom: unknown = options?.customModifiers;
-
-    if (typeof custom !== 'object' || custom === null) return new Set();
-
-    return new Set(Object.keys(custom).filter((name) => typeof (custom as Record<string, unknown>)[name] === 'function'));
+    custom = options?.customModifiers;
+    keys = (typeof custom === 'object' && custom !== null) || typeof custom === 'function' ? Object.keys(custom) : [];
   } catch {
-    return new Set();
+    return names;
   }
+
+  keys.forEach((name) => {
+    try {
+      if (Object.getOwnPropertyDescriptor(custom, name)?.enumerable && typeof (custom as Record<string, unknown>)[name] === 'function') names.add(name);
+    } catch {
+      // A modifier the format cannot read is no modifier.
+    }
+  });
+
+  return names;
+};
+
+// The depth past which the format resolves no placeholder: it takes its
+// fallback chain instead.
+const NESTING_LIMIT = 8;
+
+// How the format tells two option keys apart: `eq` compares them lowercased,
+// `plural` and `ordinal` by their number where they spell one. A key equal to
+// an earlier one is never selected.
+const sameKey = (kind: BaseParser.Selector['kind']) => (key: string): string => {
+  if (kind === 'select') return `s${key.toLowerCase()}`;
+
+  const number = Number(key);
+
+  return Number.isFinite(number) ? `n${number}` : `k${key}`;
 };
 
 type Option = { key: string; value: Cst.OptionValue | undefined };
@@ -86,38 +113,57 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
 
   const extractSelectors = (message: BaseParser.Value) => {
     const selectors: BaseParser.Selector[] = [];
+    const frames: { nodes: readonly Cst.Node[]; next: number; when: readonly Branch[]; depth: number }[] = [
+      { nodes: cst(message).nodes, next: 0, when: [], depth: 1 },
+    ];
 
-    const walk = (nodes: readonly Cst.Node[], when: readonly Branch[]) => {
-      nodes.forEach((node) => {
-        if (node.type !== 'placeholder') return;
+    for (let frame = frames.at(-1); frame; frame = frames.at(-1)) {
+      if (frame.next === frame.nodes.length) {
+        frames.pop();
+        continue;
+      }
 
-        const { key, modifier, options: stated, inlineDefault } = read(node);
-        const selection = modifier || (stated.length > 0 ? 'eq' : undefined);
-        const kind = selection === undefined || custom.has(selection) || !Object.hasOwn(SELECTIONS, selection) ? undefined : SELECTIONS[selection];
-        const selects = kind !== undefined && key !== '';
+      const node = frame.nodes[frame.next];
+      const { when, depth } = frame;
 
-        if (selects) {
-          selectors.push({
-            param: key,
-            kind,
-            branches: [...new Set(stated.map((option) => option.key))],
-            ...(when.length > 0 ? { when } : {}),
-          });
-        }
+      frame.next += 1;
+      if (node.type !== 'placeholder' || depth > NESTING_LIMIT) continue;
 
-        stated.forEach(({ key: branch, value }) => {
-          if (value) walk(value.nodes, selects ? [...when, { param: key, branch }] : when);
+      const { key, modifier, options: stated, inlineDefault } = read(node);
+      const selection = modifier || (stated.length > 0 ? 'eq' : undefined);
+      const kind = selection === undefined || custom.has(selection) || !Object.hasOwn(SELECTIONS, selection) ? undefined : SELECTIONS[selection];
+      const selects = kind !== undefined && key !== '';
+      const children: { nodes: readonly Cst.Node[]; next: number; when: readonly Branch[]; depth: number }[] = [];
+
+      if (selects) {
+        selectors.push({
+          param: key,
+          kind,
+          branches: [...new Set(stated.map((option) => option.key))],
+          ...(when.length > 0 ? { when } : {}),
         });
+      }
 
-        // The inline default renders under no branch the selection lists.
-        if (inlineDefault) walk(inlineDefault.nodes, when);
+      const seen = new Set<string>();
+      const identify = kind === undefined ? undefined : sameKey(kind);
+
+      stated.forEach(({ key: branch, value }) => {
+        const id = identify?.(branch);
+        const shadowed = id !== undefined && seen.has(id);
+
+        if (id !== undefined) seen.add(id);
+        // A placeholder over no key has no value to select by.
+        if (value && !shadowed && key !== '') children.push({ nodes: value.nodes, next: 0, when: selects ? [...when, { param: key, branch }] : when, depth: depth + 1 });
       });
-    };
 
-    walk(cst(message).nodes, []);
+      // The inline default renders under no branch the selection lists.
+      if (inlineDefault) children.push({ nodes: inlineDefault.nodes, next: 0, when, depth: depth + 1 });
+
+      frames.push(...children.reverse());
+    }
 
     return selectors;
   };
 
-  return Object.assign(extractSelectors, { kinds: ['plural', 'ordinal', 'select'] as const });
+  return Object.assign(extractSelectors, { kinds: Object.freeze(['plural', 'ordinal', 'select'] as const) });
 };

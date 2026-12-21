@@ -14,7 +14,7 @@ npm install @sveltekit-i18n/parser-curly
 
 This parser is included by default in [sveltekit-i18n](https://github.com/sveltekit-i18n/lib).
 
-**Requirements:** Node.js 22, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only and expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) v3 as a peer dependency. The examples use base 3.1's loader spelling — `namespace`, and one descriptor listing several locales; on base 3.0 write `key` and one descriptor per locale, whose loader names its own file, since 3.0 passes it no `namespace`: `{ locale: 'en', key: 'common', loader: async () => (await import('./en/common.json')).default }`.
+**Requirements:** Node.js 22, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only and expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) 3.7 or newer as a peer dependency, whose selector types its declarations name.
 
 ## Usage
 
@@ -464,7 +464,7 @@ Build the extractor from the same options `parser()` is built from: a custom mod
 
 Only the text of a message is scanned. A translation leaf that is not text names no parameters rather than throwing, and a placeholder a payload value carries is not one the message itself names — a value is data, so nothing reads it as source. A placeholder the message writes inside another is named beside the one holding it, in the order the message writes them.
 
-This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so on base 3.1 there is nothing to wire ([an older core](https://github.com/sveltekit-i18n/typegen#3-nothing-to-wire-on-a-31-core) takes a cast). `sveltekit-i18n` re-exports this extractor, so its users name that package; a base app names this one:
+This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so there is nothing to wire. `sveltekit-i18n` re-exports this extractor, so its users name that package; a base app names this one:
 
 ```javascript
 // vite.config.js, with sveltekit-i18n
@@ -491,7 +491,7 @@ extractSelectors('{{count:plural; 0:No messages; one:message; other:messages; de
 // → [{ param: 'count', kind: 'plural', branches: ['0', 'one', 'other'] }]
 ```
 
-Each `plural` (`'plural'`), `ordinal` (`'ordinal'`) and `eq` selection (`'select'`, a placeholder with options and no modifier included) over a key is reported where it stands, in the order the message writes them, with its option keys by their value, unescaped as the modifier compares them, each once — a numeric key such as `0` beside the categories. None carries a `fallback`: `default` names no category and also answers an absent value, so it is no catch-all and is not listed among the branches. A selection inside an option of another carries `when`, the enclosing selections' branches outermost first; one inside an inline `default`, or inside a comparison's option, is under no branch a selection lists. A selection a custom modifier replaces is that modifier's and is not reported, which is what reading the options is for. A leaf that is not text yields no selectors.
+Each `plural` (`'plural'`), `ordinal` (`'ordinal'`) and `eq` selection (`'select'`, a placeholder with options and no modifier included) over a key is reported where it stands, in the order the message writes them, with its option keys by their value, unescaped as the modifier compares them, each once — a numeric key such as `0` beside the categories. None carries a `fallback`: `default` names no category and also answers an absent value, so it is no catch-all and is not listed among the branches. A selection inside an option of another carries `when`, the enclosing selections' branches outermost first; one inside an inline `default`, or inside a comparison's option, is under no branch a selection lists. A selection nested deeper than the 8 levels the parser resolves is not reported, nor one inside an option that renders under no value: an option of a placeholder over no key, or one whose key an earlier key of the same value shadows (`eq` compares keys lowercased, `plural` and `ordinal` by the number they spell). A selection a custom modifier replaces is that modifier's and is not reported, which is what reading the options is for. A leaf that is not text yields no selectors.
 
 ## Describing a Message
 

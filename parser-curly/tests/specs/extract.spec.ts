@@ -68,6 +68,7 @@ describe('extractSelectorsFactory', () => {
 
   it('names the kinds a curly message can select by', () => {
     expect(extractSelectors.kinds).toEqual(['plural', 'ordinal', 'select']);
+    expect(Object.isFrozen(extractSelectors.kinds)).toBe(true);
   });
 
   it('lists the option keys of a plural, an ordinal and an eq selection, with no fallback', () => {
@@ -121,7 +122,36 @@ describe('extractSelectorsFactory', () => {
     ]);
   });
 
+  it('reports no selection nested past the depth the parser resolves', () => {
+    const nested = (depth: number) => `${'{{n:plural; one:'.repeat(depth)}x${';}}'.repeat(depth)}`;
+    const render = (source: string) => parser({ onReport: null }).parse(source, [{ n: 1 }], initLocale, 'k');
+
+    expect(render(nested(8))).toBe('x');
+    expect(render(nested(9))).toBe('');
+    expect(extractSelectors(nested(8))).toHaveLength(8);
+    expect(extractSelectors(nested(9))).toHaveLength(8);
+  });
+
+  it('reads a message nested deeper than the call stack holds', () => {
+    const depth = 20_000;
+
+    expect(extractSelectors(`${'{{n:plural; one:'.repeat(depth)}x${';}}'.repeat(depth)}`)).toHaveLength(8);
+  });
+
+  it('reports nothing under a branch an earlier key of the same value shadows', () => {
+    const render = (source: string, values: Record<string, unknown>) => parser({ onReport: null }).parse(source, [values], initLocale, 'k');
+    const eq = '{{g; x:a; X:{{n:plural; one:b;}};}}';
+    const plural = '{{c:plural; 1:a; 1.0:{{n:plural; one:b;}}; one:c; one:{{m:plural; one:d;}};}}';
+
+    expect(render(eq, { g: 'X', n: 1 })).toBe('a');
+    expect(render(plural, { c: 1, n: 1, m: 1 })).toBe('a');
+    expect(extractSelectors(eq)).toEqual([{ param: 'g', kind: 'select', branches: ['x', 'X'] }]);
+    expect(extractSelectors(plural)).toEqual([{ param: 'c', kind: 'plural', branches: ['1', '1.0', 'one'] }]);
+  });
+
   it('reports no selection over no key, no comparison, and no modifier nobody registered', () => {
+    expect(extractSelectors('{{:eq; x:{{n:plural; one:a;}}; default:-;}} {{; x:{{n:plural; one:a;}};}}')).toEqual([]);
+    expect(parser({ onReport: null }).parse('{{:eq; x:{{n:plural; one:a;}}; default:-;}}', [{ '': 'x', n: 1 }], initLocale, 'k')).toBe('-');
     expect(extractSelectors('{{:plural; one:a;}} {{v:ne; a:b;}} {{v:gte; 1:b;}} {{v:zz; a:b;}} {{v}} {{v:number}}')).toEqual([]);
   });
 
@@ -143,6 +173,11 @@ describe('extractSelectorsFactory', () => {
     expect(parser({ customModifiers, onReport: null }).parse(replaced, [{ n: 1 }], initLocale, 'k')).toBe('1');
     expect(extractSelectorsFactory({ customModifiers })(replaced)).toEqual([]);
     expect(extractSelectorsFactory({ customModifiers: { eq: customModifiers.plural } })('{{g; x:X;}}')).toEqual([]);
+
+    const callable = Object.assign(() => undefined, customModifiers);
+
+    expect(parser({ customModifiers: callable, onReport: null }).parse(replaced, [{ n: 1 }], initLocale, 'k')).toBe('1');
+    expect(extractSelectorsFactory({ customModifiers: callable })(replaced)).toEqual([]);
   });
 
   it('takes the diagnostic context the contract declares', () => {
