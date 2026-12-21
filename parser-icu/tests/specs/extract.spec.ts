@@ -157,6 +157,47 @@ describe('extractSelectorsFactory', () => {
     ]);
   });
 
+  it('reads every message intl-messageformat parses, however deep it nests', () => {
+    const nested = (depth: number) => `${'{n, plural, one {a} other {'.repeat(depth)}x${'}}'.repeat(depth)}`;
+    const parses = (depth: number) => {
+      try {
+        return IntlMessageFormat.__parse!(nested(depth)).length === 1;
+      } catch {
+        return false;
+      }
+    };
+    let deepest = 1;
+
+    while (parses(deepest * 2)) deepest *= 2;
+    for (let step = deepest / 2; step >= 1; step /= 2) if (parses(deepest + step)) deepest += step;
+
+    expect(extractSelectors(nested(deepest))).toHaveLength(deepest);
+  });
+
+  it('reads an AST nested deeper than the call stack holds', () => {
+    const compiles = IntlMessageFormat.__parse!;
+    const [plural] = compiles('{n, plural, one {a} other {x}}');
+    const depth = 5_000;
+    let ast = compiles('x');
+
+    if (plural === undefined || !('options' in plural)) throw new Error('no plural');
+
+    for (let level = 0; level < depth; level += 1) {
+      ast = [{ ...plural, options: { ...plural.options, other: { value: ast } } }] as typeof ast;
+    }
+
+    IntlMessageFormat.__parse = () => ast;
+
+    try {
+      const selectors = extractSelectors('');
+
+      expect(selectors).toHaveLength(depth);
+      expect(selectors.at(-1)?.when).toHaveLength(depth - 1);
+    } finally {
+      IntlMessageFormat.__parse = compiles;
+    }
+  });
+
   it('names nothing for a message without a selector, a leaf that is no message, or one it cannot parse', () => {
     expect(extractSelectors(message(initLocale, 'common.missing'))).toEqual([]);
     expect(extractSelectors(message(initLocale, 'common.malformed'))).toEqual([]);

@@ -195,36 +195,46 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
     if (elements === undefined) return [];
 
     const selectors: BaseParser.Selector[] = [];
+    const frames: { nodes: readonly MessageFormatElement[]; next: number; when: readonly Branch[] }[] = [{ nodes: elements, next: 0, when: [] }];
 
-    const walk = (nodes: readonly MessageFormatElement[], when: readonly Branch[]) => {
-      nodes.forEach((node) => {
-        if (node.type === TYPE.tag) {
-          walk(node.children, when);
+    for (let frame = frames.at(-1); frame; frame = frames.at(-1)) {
+      if (frame.next === frame.nodes.length) {
+        frames.pop();
+        continue;
+      }
 
-          return;
-        }
+      const node = frame.nodes[frame.next];
+      const { when } = frame;
 
-        if (node.type !== TYPE.select && node.type !== TYPE.plural) return;
+      frame.next += 1;
 
-        const branches = Object.keys(node.options);
-        const kind = node.type === TYPE.select ? 'select' : node.pluralType === 'ordinal' ? 'ordinal' : 'plural';
+      if (node.type === TYPE.tag) {
+        frames.push({ nodes: node.children, next: 0, when });
+        continue;
+      }
 
-        selectors.push({
-          param: node.value,
-          kind,
-          branches,
-          // `requiresOtherClause: false` lets a message leave it out.
-          ...(branches.includes('other') ? { fallback: 'other' } : {}),
-          ...(when.length > 0 ? { when } : {}),
-        });
+      if (node.type !== TYPE.select && node.type !== TYPE.plural) continue;
 
-        Object.entries(node.options).forEach(([branch, option]) => {
-          walk(option.value, [...when, { param: node.value, branch }]);
-        });
+      const stated = Object.entries(node.options);
+      const branches = stated.map(([branch]) => branch);
+      const kind = node.type === TYPE.select ? 'select' : node.pluralType === 'ordinal' ? 'ordinal' : 'plural';
+
+      selectors.push({
+        param: node.value,
+        kind,
+        branches,
+        // `requiresOtherClause: false` lets a message leave it out.
+        ...(branches.includes('other') ? { fallback: 'other' } : {}),
+        ...(when.length > 0 ? { when } : {}),
       });
-    };
 
-    walk(elements, []);
+      // Pushed last to first, so the first branch is read first.
+      for (let option = stated.length - 1; option >= 0; option -= 1) {
+        const [branch, { value }] = stated[option];
+
+        frames.push({ nodes: value, next: 0, when: [...when, { param: node.value, branch }] });
+      }
+    }
 
     return selectors;
   };
