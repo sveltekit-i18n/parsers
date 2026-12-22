@@ -399,7 +399,7 @@ const verdict = [
   ...missing.map(({ id }) => `- **Missing on head:** ${id}.`),
   slowed.length ? `- **${slowed.length} time${slowed.length === 1 ? '' : 's'} slower by more than ${100 * FAILING}%**, the whole interval above zero at ${FAILING_CONFIDENCE}% confidence too.` : '',
   compared && !failed.head.size ? `- The job fails on the comparison unless the PR carries the \`${label}\` label.` : '',
-  review.length ? `- ${review.length} row${review.length === 1 ? '' : 's'} to review: a size that grew, a time slower by ${100 * THRESHOLD}% or more, its whole interval above zero, or heap held whose interval starts ${HEAP_FLOOR} B or more above zero. None fails the job.` : '',
+  review.length ? `- ${review.length} row${review.length === 1 ? '' : 's'} to review: a size that grew, any other time slower by ${100 * THRESHOLD}% or more, its whole interval above zero, or heap held whose interval starts ${HEAP_FLOOR} B or more above zero. None fails the job.` : '',
 ].filter(Boolean);
 
 const environment = [
