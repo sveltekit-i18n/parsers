@@ -46,9 +46,11 @@ Official message parsers for the
 - **`bench/` is the shared benchmark** (base's §4, step 3), run from a package
   directory as `npm run bench`, or `npm run bench -- --compare <dir>` against
   the same package checked out and installed at `<dir>`. It is plain
-  JavaScript that imports nothing but Node's own modules, so Node runs it as
-  it is on every version the packages support, and nothing type-checks or
-  lints it — match the conventions by hand, as in `contract/`. `run.mjs`
+  JavaScript that imports nothing but Node's own modules, but for
+  `compare.ts`, which reads a row against the base: a copy of base's, byte for
+  byte, changed there and tested there. Node runs both as they are, from 22.18
+  on, which strips the types, and nothing here type-checks or lints them —
+  match the conventions by hand, as in `contract/`. `run.mjs`
   builds each tree and starts `measure.mjs` once per project and sample;
   `measure.mjs` takes the bundler from the package it runs from and the
   parser from the tree it measures. Each tree runs on its own install: most
@@ -87,11 +89,10 @@ Official message parsers for the
   `Intl` object is outside the heap. A row with a bound — every one but the message under the
   limit — fails the project once it reaches it, after the rows are written: a
   pointer kept per message, per parse or per parser reads nearly 8 B. A size
-  that grew, a time above the base's spread with its median up by 5% or more
-  and heap held 2 B or more above the base's spread are flagged for review;
-  a spread leaves out the lowest and the highest quarter of a row's samples,
-  rounded down, so a process that shared the machine with a busy neighbour
-  neither hides a change nor flags one. `publish.yml` writes the package's
+  that grew, a time slower by 5% or more with its whole 99% interval above zero and
+  heap held whose interval starts 2 B or more above zero are flagged for
+  review; a row whose interval holds zero, or a time whose median moved by less
+  than 3%, reads `within noise`. `publish.yml` writes the package's
   `BENCH.md` into the release commit.
 - **The root `BENCH.md` compares the parsers.** `node bench/run.mjs --all`,
   from the repository root, measures every directory holding a

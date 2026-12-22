@@ -2,7 +2,9 @@
 // measures that package, and `npm run bench -- --compare <dir>` measures it
 // against the same package checked out at `<dir>` (master, in CI), printing a
 // table of both. Node runs this file as it is, so it is plain JavaScript and
-// imports nothing but Node's own modules: the repository root has no install.
+// imports nothing but Node's own modules, the repository root having no
+// install, and `compare.ts`, the family's reading of a row, whose types Node
+// strips from 22.18 on.
 // From the repository root, `node bench/run.mjs --all` measures every parser
 // beside the others instead and writes the root BENCH.md, a table of them.
 //
@@ -30,6 +32,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { change, CONFIDENCE, flagOf, formatInterval, intervalOf, median, NOTICEABLE, spreadOf, THRESHOLD } from './compare.ts';
+
 /**
  * @typedef {'size' | 'time' | 'heap'} Kind
  * @typedef {{ id: string; kind: Kind; unit: string; value: number; most?: number; across?: string }} Row
@@ -44,10 +48,7 @@ const MEASURE = join(dirname(fileURLToPath(import.meta.url)), 'measure.mjs');
 /** @type {Kind[]} */
 const KINDS = ['size', 'time', 'heap'];
 
-// A time counts as changed only beyond the spread of both sides and by more
-// than this share of master's median.
-const THRESHOLD = 0.05;
-// Heap counts as changed beyond the spread of both sides by this many bytes,
+// Heap counts as changed once its interval lies this many bytes beyond zero,
 // whatever the share: what a parser holds is the same on every run, to a
 // fraction of a byte.
 const HEAP_FLOOR = 2;
@@ -190,28 +191,6 @@ for (let sample = 0; sample < samples; sample++) {
   }
 }
 
-/** @type {(values: number[]) => number} */
-const median = (values) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = sorted.length >> 1;
-
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-};
-
-/**
- * The spread of a row's samples: their range once a quarter of them, rounded
- * down, is dropped at each end. A process that shared the machine with a busy
- * neighbour lands at an end, so it cannot widen the spread and hide a change.
- *
- * @type {(values: number[]) => [number, number]}
- */
-const spreadOf = (values) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const dropped = sorted.length >> 2;
-
-  return [sorted[dropped], sorted[sorted.length - 1 - dropped]];
-};
-
 /** @type {(value: number, unit: string) => string} */
 const format = (value, unit) => {
   if (unit === 'ms' || unit === 'µs') return `${value.toLocaleString('en-US', { maximumSignificantDigits: 3 })} ${unit}`;
@@ -246,13 +225,18 @@ const dependencies = (dir) => Object.keys(manifest(dir).dependencies ?? {}).map(
   return `${dependency} ${existsSync(installed) ? manifest(dirname(installed)).version : 'not installed'}`;
 }).join(', ') || 'none';
 
+// How to read the column beside a figure: the interval of a change, or the
+// spread of one side's samples.
+const NOISE = `An interval holds the change at ${CONFIDENCE}% confidence, read off the differences between every sample of one side and every sample of the other; a row whose interval holds zero, a time whose median moved by less than ${100 * NOTICEABLE}%, or heap whose interval comes within ${HEAP_FLOOR} B of it, is \`within noise\`.`;
+const SPREADS = 'A spread leaves out a quarter of a row\'s samples, rounded down, at each end.';
+
 /**
  * Where and how the figures were measured; `per` names what a count of
  * processes is of, when the run has more than one side.
  *
  * @type {(per: string) => string}
  */
-const method = (per) => `Node ${process.version}, ${platform()} ${arch()}; times are medians of ${samples} process${samples === 1 ? '' : 'es'}${per}, each the median of its rounds, and heap held is the median of as many processes again, each giving one reading per row. A spread leaves out a quarter of a row's samples, rounded down, at each end. Sizes include the parser's dependencies. Heap held is the JavaScript heap: what ICU allocates for an \`Intl\` object is outside it.`;
+const method = (per) => `Node ${process.version}, ${platform()} ${arch()}; times are medians of ${samples} process${samples === 1 ? '' : 'es'}${per}, each the median of its rounds, and heap held is the median of as many processes again, each giving one reading per row. ${trees.master ? NOISE : SPREADS} Sizes include the parser's dependencies. Heap held is the JavaScript heap: what ICU allocates for an \`Intl\` object is outside it.`;
 
 // The title of each kind's section of a BENCH.md, and what its figures are.
 /** @type {Record<Kind, [string, string]>} */
@@ -358,7 +342,7 @@ const pkg = manifest(ROOT);
 const name = pkg.name.split('/').pop() ?? pkg.name;
 const label = `bench-accepted:${name}`;
 
-/** @typedef {{ id: string; kind: Kind; master?: Measured; head?: Measured; flag: string; delta: string }} Line */
+/** @typedef {{ id: string; kind: Kind; master?: Measured; head?: Measured; flag: string; delta: string; interval: string }} Line */
 
 /** @type {(id: string) => Line} */
 const compare = (id) => {
@@ -366,34 +350,17 @@ const compare = (id) => {
   const head = measured.head.get(id);
   const kind = /** @type {Measured} */ (head ?? master).kind;
 
-  if (!head) return { id, kind, master, flag: 'missing', delta: '' };
+  if (!head) return { id, kind, master, flag: 'missing', delta: '', interval: '' };
 
-  if (!master) return { id, kind, head, flag: args.compare ? 'new' : '', delta: '' };
+  if (!master) return { id, kind, head, flag: args.compare ? 'new' : '', delta: '', interval: '' };
 
   const [from, to] = [median(master.values), median(head.values)];
-  const change = from === 0 ? (to === 0 ? 0 : Infinity) : (to - from) / Math.abs(from);
+  const share = change(from, to);
   // A difference no figure shows, a heap row's tenths of a byte, is none.
-  const delta = format(to - from, head.unit) === format(0, head.unit) ? '0' : `${to > from ? '+' : ''}${format(to - from, head.unit)}${Number.isFinite(change) && format(from, head.unit) !== format(0, head.unit) ? ` (${to > from ? '+' : ''}${(100 * change).toFixed(1)}%)` : ''}`;
+  const delta = format(to - from, head.unit) === format(0, head.unit) ? '0' : `${to > from ? '+' : ''}${format(to - from, head.unit)}${Number.isFinite(share) && format(from, head.unit) !== format(0, head.unit) ? ` (${to > from ? '+' : ''}${(100 * share).toFixed(1)}%)` : ''}`;
+  const interval = kind === 'size' ? undefined : intervalOf(kind, master.values, head.values);
 
-  const [[masterLow, masterHigh], [headLow, headHigh]] = [spreadOf(master.values), spreadOf(head.values)];
-
-  if (kind === 'time') {
-    const slower = headLow > masterHigh && change >= THRESHOLD;
-    const faster = headHigh < masterLow && change <= -THRESHOLD;
-
-    return { id, kind, master, head, delta, flag: slower ? 'slower, review' : faster ? 'faster' : '' };
-  }
-
-  if (kind === 'heap') {
-    const grew = headLow - masterHigh >= HEAP_FLOOR;
-    const shrank = masterLow - headHigh >= HEAP_FLOOR;
-
-    return { id, kind, master, head, delta, flag: grew ? 'grew, review' : shrank ? 'shrank' : '' };
-  }
-
-  if (to > from) return { id, kind, master, head, delta, flag: 'grew, review' };
-
-  return { id, kind, master, head, delta, flag: to < from ? 'shrank' : '' };
+  return { id, kind, master, head, delta, interval: interval ? formatInterval(kind, head.unit, interval) : '', flag: flagOf(kind, master.values, head.values, HEAP_FLOOR) };
 };
 
 const ids = [...new Set([...measured.head.keys(), ...measured.master.keys()])];
@@ -410,9 +377,9 @@ const review = lines.filter(({ flag }) => flag.endsWith('review'));
 
 const table = trees.master
   ? [
-    '| Row | Kind | Master | Head | Delta | Spread (master; head) | Flag |',
+    `| Row | Kind | Master | Head | Delta | ${CONFIDENCE}% interval | Flag |`,
     '| --- | --- | ---: | ---: | ---: | --- | --- |',
-    ...lines.map((line) => `| ${cell(line.id)} | ${line.kind} | ${value(line.master)} | ${value(line.head)} | ${line.delta} | ${line.kind === 'size' ? '' : [line.master, line.head].map((entry) => (entry ? spread(entry) : 'n/a')).join('; ')} | ${line.flag} |`),
+    ...lines.map((line) => `| ${cell(line.id)} | ${line.kind} | ${value(line.master)} | ${value(line.head)} | ${line.delta} | ${line.interval} | ${line.flag} |`),
   ]
   : [
     '| Row | Kind | Value | Spread |',
@@ -429,7 +396,7 @@ const verdict = [
   ...[...failed.master].map((project) => `- **Failed on the base:** the ${project} project; a row it did not measure reads n/a.`),
   ...missing.map(({ id }) => `- **Missing on head:** ${id}.`),
   compared && !failed.head.size ? `- The job fails on the comparison unless the PR carries the \`${label}\` label.` : '',
-  review.length ? `- ${review.length} row${review.length === 1 ? '' : 's'} to review: a size that grew, a time above the base's spread with its median up by ${100 * THRESHOLD}% or more, or heap held ${HEAP_FLOOR} B or more above the base's spread. None fails the job.` : '',
+  review.length ? `- ${review.length} row${review.length === 1 ? '' : 's'} to review: a size that grew, a time slower by ${100 * THRESHOLD}% or more, its whole interval above zero, or heap held whose interval starts ${HEAP_FLOOR} B or more above zero. None fails the job.` : '',
 ].filter(Boolean);
 
 const environment = [
@@ -444,7 +411,7 @@ const report = [
   trees.master ? 'This branch against its base.' : args.compare ? 'This branch; the base has no such package.' : 'This tree.',
   environment,
   '',
-  ...(verdict.length ? [...verdict, ''] : trees.master ? [`No size grew, no time rose above the base's spread with its median up by ${100 * THRESHOLD}% or more, and no heap held rose ${HEAP_FLOOR} B or more above the base's spread.`, ''] : []),
+  ...(verdict.length ? [...verdict, ''] : trees.master ? [`No size grew, no time is slower by ${100 * THRESHOLD}% or more beyond noise, and no heap held grew by ${HEAP_FLOOR} B or more beyond noise.`, ''] : []),
   ...table,
   '',
 ].join('\n');
