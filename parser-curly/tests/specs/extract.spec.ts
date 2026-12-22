@@ -108,6 +108,38 @@ describe('extractSelectorsFactory', () => {
 
     expect(parser({ customModifiers, onReport: null }).parse(replaced, [{ n: 1 }], initLocale, 'k')).toBe('1');
     expect(extractSelectorsFactory({ customModifiers })(replaced)).toEqual([]);
+
+    const callable = Object.assign(() => undefined, customModifiers);
+
+    expect(parser({ customModifiers: callable, onReport: null }).parse(replaced, [{ n: 1 }], initLocale, 'k')).toBe('1');
+    expect(extractSelectorsFactory({ customModifiers: callable })(replaced)).toEqual([]);
+
+    // The parser reads `customModifiers` only as an enumerable option.
+    const hidden = Object.defineProperty({ onReport: null }, 'customModifiers', { value: customModifiers, enumerable: false });
+
+    expect(parser(hidden).parse(replaced, [{ n: 1 }], initLocale, 'k')).toBe('a');
+    expect(extractSelectorsFactory(hidden)(replaced)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', 'other'] }]);
+  });
+
+  it('reads a placeholder with more options than a call takes arguments', () => {
+    const width = 200_000;
+    const wide = `{{g; ${Array.from({ length: width }, (_, i) => `k${i}:{{n:plural; one:v;}};`).join(' ')}}}`;
+
+    expect(extractSelectors(wide)).toHaveLength(width + 1);
+  });
+
+  it('reads every option of a comparison, and no option of a selection that can never render', () => {
+    const inner = '{{n:plural; one:X;}}';
+    const selector = { param: 'n', kind: 'plural', branches: ['one'] };
+
+    expect(extractSelectors(`{{v:lt; abc:${inner};}}`)).toEqual([selector]);
+    expect(extractSelectors(`{{v:lt; 1:a; 1.0:${inner};}}`)).toEqual([selector]);
+    expect(extractSelectors(`{{v:ne; a:1; A:${inner};}}`)).toEqual([selector]);
+    expect(extractSelectors(`{{v:eq; a:1; A:${inner};}}`)).toEqual([{ param: 'v', kind: 'select', branches: ['a', 'A'] }]);
+    expect(extractSelectors(`{{a:eq; x:{{b:gt; 1:${inner};}};}}`)).toEqual([
+      { param: 'a', kind: 'select', branches: ['x'] },
+      { ...selector, when: [{ param: 'a', branch: 'x' }] },
+    ]);
   });
 
   it('takes the diagnostic context the contract declares, and reads the message without it', () => {
