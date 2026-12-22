@@ -218,7 +218,7 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
 
   // The parameter a selector selects by, and how, where this extractor can
   // name both.
-  const selection = (selector: Expression, variants: readonly Variant[]): Pick<BaseParser.Selector, 'param' | 'kind'> | undefined => {
+  const selection = ({ selector, variants }: Extract<Expression, { type: 'select' }>): Pick<BaseParser.Selector, 'param' | 'kind'> | undefined => {
     if (selector.type === 'var') {
       const numeric = variants.some(({ key }) => key.type === 'num' || PLURAL.has(key.value));
 
@@ -278,7 +278,7 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
       if (expression.type !== 'select') continue;
 
       const { selector, variants, star } = expression;
-      const selected = selection(selector, variants);
+      const selected = selection(expression);
       const keys = variants.map(({ key }) => String(key.value));
 
       if (selected !== undefined) {
