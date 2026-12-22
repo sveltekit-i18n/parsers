@@ -356,7 +356,6 @@ if (args.project === 'sizes') {
       record(`parse, ${label}, a message parsed for the first time`, 'time', 'µs', micro((i) => parser.parse(fresh[i], params, LOCALE, KEY), inner));
       record(`parse, ${label}, the same message again`, 'time', 'µs', micro(() => again.parse(same, params, LOCALE, KEY)));
       record(`extractParams, ${label}`, 'time', 'µs', micro(() => extract(same)));
-      if (extractSelectors) record(`extractSelectors, ${label}`, 'time', 'µs', micro(() => extractSelectors(same)));
     };
 
     for (const [label, entry] of Object.entries(subject.labels)) rowsOf(label, entry);
@@ -366,7 +365,16 @@ if (args.project === 'sizes') {
       const catalogue = messages(10_000, (i) => labels[i % labels.length].message(i));
 
       record(`extractParams over a catalogue of ${n(catalogue.length)} messages`, 'time', 'ms', time(() => catalogue.forEach((message) => extract(message)), { samples: 5 }));
-      if (extractSelectors) record(`extractSelectors over a catalogue of ${n(catalogue.length)} messages`, 'time', 'ms', time(() => catalogue.forEach((message) => extractSelectors(message)), { samples: 5 }));
+
+      // Last, since a tree without `extractSelectorsFactory` has none of these
+      // rows: every row both trees have then runs after the same ones.
+      if (!extractSelectors) return;
+      for (const [label, { message }] of Object.entries(subject.labels)) {
+        const same = message(0);
+
+        record(`extractSelectors, ${label}`, 'time', 'µs', micro(() => extractSelectors(same)));
+      }
+      record(`extractSelectors over a catalogue of ${n(catalogue.length)} messages`, 'time', 'ms', time(() => catalogue.forEach((message) => extractSelectors(message)), { samples: 5 }));
     };
 
     catalogueRow();
