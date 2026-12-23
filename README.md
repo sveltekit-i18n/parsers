@@ -114,7 +114,7 @@ npm install @sveltekit-i18n/parser-i18next
 - Per-call `formatParams` and custom formats
 - i18next's own `interpolation` options and `missingInterpolationHandler`
 - Build-time parameter extraction: `extractParamsFactory`, which [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) reads to fill `config.schema`
-- One dependency: `i18next` itself, about 44 kB minified
+- One dependency: `i18next` itself, about 50 kB minified
 
 **Example:**
 ```json
@@ -183,7 +183,7 @@ npm install @sveltekit-i18n/parser-fluent
 - Your translation files are already written for i18next
 - You want i18next's own engine rendering them, so nothing changes on the way
 - You need its built-in `number`, `currency`, `datetime`, `relativetime` and `list` formats
-- A dependency of about 44 kB is a fair price for not rewriting a catalogue
+- A dependency of about 50 kB is a fair price for not rewriting a catalogue
 
 ### Use `parser-fluent` if:
 - Your translations are already written in Fluent, or you want Mozilla's localization system
