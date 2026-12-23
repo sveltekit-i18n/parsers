@@ -96,6 +96,7 @@ describe('extractParamsFactory', () => {
 describe('extractSelectorsFactory', () => {
   it('names no kind, so a consumer has nothing to check a message for', () => {
     expect(extractSelectorsFactory().kinds).toEqual([]);
+    expect(Object.isFrozen(extractSelectorsFactory().kinds)).toBe(true);
     expect(extractSelectorsFactory({ interpolation: { prefix: '${', suffix: '}' } }).kinds).toEqual([]);
   });
 

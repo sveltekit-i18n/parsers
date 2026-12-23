@@ -103,4 +103,4 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
  * and no selector: i18next chooses a plural and a context by the suffix of
  * the key (`key_one`, `key_male`), so a message states no branch of its own.
  */
-export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = () => Object.assign(() => [], { kinds: [] });
+export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = () => Object.assign(() => [], { kinds: Object.freeze([] as const) });
