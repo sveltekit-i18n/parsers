@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import i18n from '@sveltekit-i18n/base';
 import type { Parser as BaseParser } from '@sveltekit-i18n/base';
-import parser, { Config, extractParamsFactory, Parser } from '../../src';
+import parser, { Config, extractParamsFactory, extractSelectorsFactory, Parser } from '../../src';
 
 const TRANSLATIONS = { en: { greeting: 'Hi {{applicationName}}!' } };
 
@@ -104,6 +104,14 @@ describe('extractor typing', () => {
     const specs: readonly BaseParser.ParamSpec[] = contract()(TRANSLATIONS.en.greeting);
 
     expect(specs).toEqual([{ name: 'applicationName', kind: 'unknown', optional: false }]);
+  });
+
+  it('satisfies the optional selector half of the base parser contract', () => {
+    const contract: BaseParser.ExtractSelectorsFactory<Parser.ExtractOptions> = extractSelectorsFactory;
+    const extractSelectors: Parser.ExtractSelectors = contract();
+    const selectors: readonly BaseParser.Selector[] = extractSelectors(TRANSLATIONS.en.greeting);
+
+    expect(selectors).toEqual([]);
   });
 
   it('takes the `interpolation` options `parser()` takes, and nothing else', () => {

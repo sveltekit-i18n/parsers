@@ -1,3 +1,8 @@
+# 3.1.0
+`extractSelectorsFactory`, the optional selector extraction of the base parser contract, which reports nothing here.
+* **`extractSelectorsFactory` is a named export beside `extractParamsFactory`**, built from the same options. Its `kinds` are empty and it reports no selector for any message, since i18next chooses a plural and a context by key suffix (`key_one`, `key_male`), outside the message: a catalogue checker that reads every parser through this export has nothing to check here. A family of suffixed keys that lacks one is not reported. A bundle of `parser()` alone carries none of it.
+* **The peer range on `@sveltekit-i18n/base` is raised to `^3.7.0`.** The shipped declarations name base 3.7's `Parser.ExtractSelectors` and `Parser.ExtractSelectorsFactory`, which an earlier core lacks, so an app on one would fail to compile them at `skipLibCheck: false`, whether or not it reads selectors. The README's notes on base 3.0 are gone with it. The package is tested against `@sveltekit-i18n/base` 3.7.0.
+
 # 3.0.5
 Documentation only. The README said that `interpolation: { escapeValue: true }` restores escaping for output rendered as markup; it says now that this is for `{@html}`, and never for [`@sveltekit-i18n/extension-html`](https://github.com/sveltekit-i18n/extensions/tree/master/extension-html), whose `<T>` escapes the payload itself, so a value escaped again renders its entities as text. The package is tested against `@sveltekit-i18n/base` 3.3.1; the peer range is unchanged. The package itself is unchanged.
 

@@ -12,7 +12,7 @@ npm install @sveltekit-i18n/parser-i18next
 # deno add npm:@sveltekit-i18n/parser-i18next
 ```
 
-**Requirements:** Node.js 22, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only, expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) v3 as a peer dependency, and builds on `i18next` v26. The examples use base 3.1's loader spelling — `namespace`, and one descriptor listing several locales; on base 3.0 write `key` and one descriptor per locale, whose loader names its own file, since 3.0 passes it no `namespace`: `{ locale: 'en', key: 'common', loader: async () => (await import('./en/common.json')).default }`.
+**Requirements:** Node.js 22, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only, expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) 3.7 or newer as a peer dependency, whose selector types its declarations name, and builds on `i18next` v26.
 
 ## Usage
 
@@ -43,7 +43,7 @@ export const i18n = new I18n(config);
 
 Values are not HTML-escaped. Svelte escapes text itself when it renders `{i18n.t(...)}`, and i18next's escaping on top of that would double it, so `<b>` would reach the page as `&lt;b&gt;`. That is the one default this parser sets differently from i18next; `interpolation: { escapeValue: true }` restores it for output rendered with `{@html}`. Never set it for [`@sveltekit-i18n/extension-html`](https://github.com/sveltekit-i18n/extensions/tree/master/extension-html#parsers): its `<T>` escapes the payload before this parser sees it, so a value escaped again renders its entities as text (`<i>` as `&#60;i&#62;`). The unescape marker (`{{- name}}`) creates no markup in `<T>` either. Nor set it for [`@sveltekit-i18n/extension-markdown`](https://github.com/sveltekit-i18n/extensions/tree/master/extension-markdown#parsers): a `/` of a value becomes `&#x2F;`, which a code span and an autolink show as written, an autolink's `href` included.
 
-In a SvelteKit app, hand the config to `defineI18n(config, { preferredLocale })` from `@sveltekit-i18n/base/kit`, new in base 3.1, rather than building an instance of your own: it returns `handle` for `hooks.server.js`, one `load` for both root layout files, `use()` for the root layout and `get()` for every component below it, and the server builds an instance per request, so no visitor sees another visitor's locale. The core's [SvelteKit guide](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#sveltekit) walks through the setup.
+In a SvelteKit app, hand the config to `defineI18n(config, { preferredLocale })` from `@sveltekit-i18n/base/kit` rather than building an instance of your own: it returns `handle` for `hooks.server.js`, one `load` for both root layout files, `use()` for the root layout and `get()` for every component below it, and the server builds an instance per request, so no visitor sees another visitor's locale. The core's [SvelteKit guide](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#sveltekit) walks through the setup.
 
 ## Syntax
 
@@ -302,7 +302,7 @@ Build the extractor from the `interpolation` options `parser()` is built from: t
 
 Only the text of a message is scanned. A translation leaf that is not text names no parameters rather than throwing, an unclosed `{{name` names nothing, and the text inside a `$t(...)` nesting is scanned like any other text.
 
-This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so on base 3.1 there is nothing to wire ([an older core](https://github.com/sveltekit-i18n/typegen#3-nothing-to-wire-on-a-31-core) takes a cast). It is told which package the extractor comes from and the `interpolation` options the parser is built with:
+This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so there is nothing to wire. It is told which package the extractor comes from and the `interpolation` options the parser is built with:
 
 ```javascript
 // vite.config.js
@@ -316,6 +316,22 @@ typegen({
 ```
 
 The plugin hands `options` to the factory as JSON, so they have to be data — which the markers extraction reads are.
+
+## Extracting Selectors
+
+`extractSelectorsFactory` is the other build-time export, the optional [selector extraction](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#message-selector-extraction) of the base parser contract, which a catalogue checker reads to tell whether a locale's message has every plural form that locale needs. Here it reports nothing, whatever the message: i18next chooses a plural and a context by the suffix of the key (`item_one`, `item_other`), so no message states a branch.
+
+```typescript
+import { extractSelectorsFactory } from '@sveltekit-i18n/parser-i18next';
+
+const extractSelectors = extractSelectorsFactory();
+
+extractSelectors.kinds; // []
+
+extractSelectors('{{count}} items'); // -> []
+```
+
+`kinds` is empty, so a checker built for every parser has nothing to check in these catalogues and skips them. A plural family with a missing key, an `item_few` a Czech catalogue lacks, is therefore not reported: it is a missing key, not a missing branch of a message. Like `extractParamsFactory`, the export takes the `interpolation` options, which change nothing here, and a bundle that never reaches it drops it.
 
 ## TypeScript
 
@@ -342,7 +358,7 @@ i18n.t('common.welcome', { aplicationName: 'My app' })
 // → type error: typo caught
 ```
 
-`Config<Payload>` types the payload `i18n.t` accepts; left bare, `Config` accepts any payload key. The second argument is typed as the per-call options (`formatParams`). `Parser` holds the option and parameter types (`Parser.Options`, `Parser.OnReport`, `Parser.Report`, `Parser.Params`, `Parser.Payload`, `Parser.CallOptions`, `Parser.Format`, `Parser.ExtractOptions`), and the `interpolation` and `missingInterpolationHandler` options are i18next's own types.
+`Config<Payload>` types the payload `i18n.t` accepts; left bare, `Config` accepts any payload key. The second argument is typed as the per-call options (`formatParams`). `Parser` holds the option and parameter types (`Parser.Options`, `Parser.OnReport`, `Parser.Report`, `Parser.Params`, `Parser.Payload`, `Parser.CallOptions`, `Parser.Format`, `Parser.ExtractOptions`, `Parser.ExtractParams`, `Parser.ExtractSelectors`), and the `interpolation` and `missingInterpolationHandler` options are i18next's own types.
 
 ## More Resources
 

@@ -7,7 +7,7 @@ export type { Parser, Config };
 // The build-time half of the contract is a named export of this entry rather
 // than a subpath of its own: the package is ESM and declares
 // `sideEffects: false`, so a bundle that never reaches it drops it.
-export { extractParamsFactory } from './extract';
+export { extractParamsFactory, extractSelectorsFactory } from './extract';
 
 const FORMATTER_LIMIT = 10000;
 // A date formatter holds some 30 KB of native memory, several times any other

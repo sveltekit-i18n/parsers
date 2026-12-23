@@ -114,6 +114,7 @@ npm install @sveltekit-i18n/parser-i18next
 - Per-call `formatParams` and custom formats
 - i18next's own `interpolation` options and `missingInterpolationHandler`
 - Build-time parameter extraction: `extractParamsFactory`, which [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) reads to fill `config.schema`
+- `extractSelectorsFactory`, which reports no selector: i18next chooses plurals and contexts by key suffix (`key_one`, `key_male`), outside the message
 - One dependency: `i18next` itself, about 44 kB minified
 
 **Example:**

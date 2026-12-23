@@ -81,6 +81,16 @@ export namespace Parser {
   export type ExtractParams = BaseParser.ExtractParams;
 
   export type ExtractParamsFactory = BaseParser.ExtractParamsFactory<ExtractOptions>;
+
+  /**
+   * Reports the selectors a message states: none here, and no kind, since
+   * i18next chooses a plural and a context by key suffix, outside the message.
+   * Like `ExtractParams`, a named export rather than a member of the parser
+   * object.
+   */
+  export type ExtractSelectors = BaseParser.ExtractSelectors;
+
+  export type ExtractSelectorsFactory = BaseParser.ExtractSelectorsFactory<ExtractOptions>;
 }
 
 /** The base config carrying this parser, typed by the payload the messages expect. */
