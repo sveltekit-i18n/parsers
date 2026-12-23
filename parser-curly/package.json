@@ -56,7 +56,7 @@
     "@sveltekit-i18n/base": "^3.7.0"
   },
   "dependencies": {
-    "@curly-message/parser": "file:../.curly-pr159/curly-message-parser-pr159.tgz"
+    "@curly-message/parser": "^4.2.1"
   },
   "devDependencies": {
     "@curly-message/conformance": "^4.3.0",
