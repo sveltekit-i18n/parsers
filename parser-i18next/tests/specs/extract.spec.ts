@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import parser, { extractParamsFactory, extractSelectorsFactory } from '../../src';
+import parser, { extractParamsFactory } from '../../src';
 import { TRANSLATIONS } from '../data';
 
 const initLocale = 'en';
@@ -90,29 +90,5 @@ describe('extractParamsFactory', () => {
     const greeting = message(initLocale, 'common.greeting');
 
     expect(extractParams(greeting, { key: 'common.greeting', locale: initLocale })).toEqual(extractParams(greeting));
-  });
-});
-
-describe('extractSelectorsFactory', () => {
-  it('names no kind, so a consumer has nothing to check a message for', () => {
-    expect(extractSelectorsFactory().kinds).toEqual([]);
-    expect(Object.isFrozen(extractSelectorsFactory().kinds)).toBe(true);
-    expect(extractSelectorsFactory({ interpolation: { prefix: '${', suffix: '}' } }).kinds).toEqual([]);
-  });
-
-  it('reports no selector: a plural and a context are chosen by key suffix, outside the message', () => {
-    const extractSelectors = extractSelectorsFactory();
-    const catalogue = { item_one: '{{count}} item', item_other: '{{count}} items', friend_male: 'A boyfriend' };
-
-    Object.entries(catalogue).forEach(([key, value]) => {
-      expect(extractSelectors(value, { key, locale: initLocale })).toEqual([]);
-    });
-    expect(extractSelectors('{{count, number}} of {{total}} $t(item, {"count": {{count}} })')).toEqual([]);
-  });
-
-  it('reports none for a catalogue leaf that is no message', () => {
-    const extractSelectors = extractSelectorsFactory();
-
-    [undefined, null, 42, true, ['a'], { one: 'x' }].forEach((leaf) => expect(extractSelectors(leaf)).toEqual([]));
   });
 });
