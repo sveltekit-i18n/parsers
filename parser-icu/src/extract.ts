@@ -195,12 +195,19 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
     if (elements === undefined) return [];
 
     const selectors: BaseParser.Selector[] = [];
-    const frames: { nodes: readonly MessageFormatElement[]; next: number; when: readonly Branch[] }[] = [{ nodes: elements, next: 0, when: [] }];
+    // A branch waits with its parent's `when`, so only the branches on the path
+    // being walked hold a list of their own, never their waiting siblings.
+    const frames: { nodes: readonly MessageFormatElement[]; next: number; when: readonly Branch[]; branch?: Branch }[] = [{ nodes: elements, next: 0, when: [] }];
 
     for (let frame = frames.at(-1); frame; frame = frames.at(-1)) {
       if (frame.next === frame.nodes.length) {
         frames.pop();
         continue;
+      }
+
+      if (frame.branch) {
+        frame.when = [...frame.when, frame.branch];
+        delete frame.branch;
       }
 
       const node = frame.nodes[frame.next];
@@ -232,7 +239,7 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
       for (let option = stated.length - 1; option >= 0; option -= 1) {
         const [branch, { value }] = stated[option];
 
-        frames.push({ nodes: value, next: 0, when: [...when, { param: node.value, branch }] });
+        frames.push({ nodes: value, next: 0, when, branch: { param: node.value, branch } });
       }
     }
 
