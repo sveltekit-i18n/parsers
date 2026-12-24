@@ -212,7 +212,8 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
  * one through the builtin `NUMBER`, its first argument the variable, reads as
  * `'plural'`. A selector on a term,
  * a literal or another function is not reported, and a selector under it
- * carries no branch of it in `when`.
+ * carries no branch of it in `when`; a select without variants, which the
+ * runtime compiles but cannot format, is not reported either.
  */
 export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
   const builtinNumber = !replacesNumber(options);
@@ -280,8 +281,11 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
 
       if (expression.type !== 'select') continue;
 
-      const { selector, variants, star } = expression;
-      const selected = selection(expression);
+      // The types promise variants, but a select written without any compiles
+      // to one without the list: it fails once it renders, and selects by
+      // nothing.
+      const { selector, variants = [], star } = expression;
+      const selected = variants.length > 0 ? selection(expression) : undefined;
       const keys = variants.map(({ key }) => String(key.value));
 
       if (selected !== undefined) {

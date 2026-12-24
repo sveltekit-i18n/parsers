@@ -279,6 +279,25 @@ describe('extractSelectorsFactory', () => {
     expect(extractSelectors(term)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other' }]);
   });
 
+  it('reports no select without variants, which fails only where it renders, and keeps the rest of the message', () => {
+    const inside = '{ $a ->\n    [x] ok\n   *[o] { $n -> }\n}';
+    const reports: string[] = [];
+    const { parse } = parser({ onReport: ({ code }) => reports.push(code) });
+
+    ['{ $n ->\n}', 'Hi { $n ->\n }!', '{ NUMBER($n) -> }', '{ -term.attr -> }'].forEach((select) => {
+      expect(extractSelectors(select)).toEqual([]);
+    });
+
+    expect(extractSelectors(inside)).toEqual([{ param: 'a', kind: 'select', branches: ['x', 'o'], fallback: 'o' }]);
+    expect(parse(inside, [{ a: 'x' }], initLocale, 'key')).toBe('ok');
+    expect(reports).toEqual([]);
+    expect(parse(inside, [{ a: 'z', n: 1 }], initLocale, 'key')).toBe(inside);
+    expect(reports).toEqual(['failed-message']);
+    expect(extractSelectors('{ FOO({ $n ->\n    [one] 1\n   *[other] 2\n }) -> }')).toEqual([
+      { param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other' },
+    ]);
+  });
+
   it('reports nothing for a message it cannot compile whole, nor for a leaf that is no text', () => {
     expect(extractSelectors('{ $n ->\n    [one] one\n')).toEqual([]);
     expect(extractSelectors(42)).toEqual([]);
