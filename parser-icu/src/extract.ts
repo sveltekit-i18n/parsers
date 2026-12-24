@@ -104,7 +104,8 @@ const elementsOf = (message: unknown, options: Parser.ExtractOptions | undefined
  * literal text rather than a callback the payload carries - changes what it
  * names here too.
  *
- * A parameter is reported once, in the order the message first names it,
+ * A parameter is reported once, in the order the message first names it - but
+ * for what stands under an integer key, which the AST lists first - and
  * saying what every placeholder naming it says together. One that every
  * placeholder puts under a selector branch is reported optional and carries
  * the branches of its first mention, outermost first - only some branches of
@@ -184,7 +185,7 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
  * the options `extractParamsFactory()` takes, reading the same AST.
  *
  * Every `plural`, `selectordinal` and `select` is reported where it stands, in
- * the order the message states them - but for a `select`'s integer keys, which
+ * the order the message states them - but for integer keys (`0`, `12`), which
  * the AST lists first, ascending - with its option keys by their value - `=0`
  * and `one` alike - and `other`, the branch ICU takes for any value no
  * other takes, as the fallback where the message states it.

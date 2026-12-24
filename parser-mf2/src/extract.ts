@@ -219,8 +219,9 @@ const NUMERIC = new Set(['number', 'integer', 'offset', 'percent', 'currency', '
  * The kind of a numeric selection by the `select` option its value carries,
  * which the formatter hands `Intl.PluralRules` as its `type`: a plural
  * category with none or `cardinal`, an ordinal one with `ordinal`, or the
- * value itself with `exact`. Any other value makes `Intl.PluralRules` throw -
- * `plural` too - and one not known here may be any of them.
+ * value itself with `exact`. Any other value but an empty one makes
+ * `Intl.PluralRules` throw - `plural` too - and one not known here may be any
+ * of them.
  */
 const numericKind = (select: string | true | undefined): BaseParser.Selector['kind'] | undefined => {
   switch (select) {
