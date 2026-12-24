@@ -247,6 +247,18 @@ describe('extractSelectorsFactory', () => {
     expect(render(refused, { n: 2 })).toBe('other');
   });
 
+  it('reads no `select` of `:offset` and `:percent`, which the formatter ignores', () => {
+    [':offset add=0', ':percent'].forEach((name) => {
+      ['select=ordinal', 'select=exact', 'select=plural', 'select=$k'].forEach((select) => {
+        const own = `.input {$n ${name} ${select}}\n.match $n\none {{one}}\ntwo {{two}}\n* {{other}}`;
+
+        expect(extractSelectors(own)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', 'two', '*'], fallback: '*' }]);
+      });
+    });
+    expect(render('.input {$n :offset add=0 select=ordinal}\n.match $n\none {{one}}\ntwo {{two}}\n* {{other}}', { n: 2 })).toBe('other');
+    expect(render('.input {$n :offset add=0 select=exact}\n.match $n\none {{one}}\ntwo {{two}}\n* {{other}}', { n: 1 })).toBe('one');
+  });
+
   it('reports no selection it cannot name', () => {
     // A variable `select` option, which the formatter rejects.
     expect(extractSelectors('.input {$n :number select=$kind}\n.match $n\none {{one}}\n* {{other}}')).toEqual([]);

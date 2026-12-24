@@ -240,13 +240,14 @@ const numericKind = (select: string | true | undefined): BaseParser.Selector['ki
  * the payload key its variable reads, with the keys its variants list at that
  * position by their value, the data model's, and `*`, the catch-all every
  * selector has, as the fallback. A selection is named as the functions `parser()` selects with
- * make it: `:number`, `:integer`, `:offset` and `:percent` by plural
- * category, also under `select=cardinal`, by ordinal one under
- * `select=ordinal` and by the value alone under `select=exact`, and
- * `:string` by the value. A selector on no payload
- * key, through a function that does not select or through one `functions`
- * replaces, or whose `select` option selects by none of these, is not
- * reported.
+ * make it: `:number` and `:integer` by plural category, also under
+ * `select=cardinal`, by ordinal one under `select=ordinal` and by the value
+ * alone under `select=exact`; `:offset` and `:percent` by plural category or
+ * by the `select` the number they read carries, never by what their own says;
+ * and `:string` by the value. A selector on no payload key, through a
+ * function that does not select or through one `functions` replaces, or whose
+ * `select`, stated on `:number` or `:integer` or carried, selects by none of
+ * these, is not reported.
  */
 export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
   // The parser spreads `functions` over the draft ones, which copies its own
