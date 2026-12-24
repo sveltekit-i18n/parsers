@@ -155,12 +155,11 @@ Official message parsers for the
   `extension-stores` and `sveltekit-i18n` — as
   [lib#214](https://github.com/sveltekit-i18n/lib/issues/214) set out. Each
   package moves on its own from there, so read a version off npm rather than
-  off this file. A parser's peer range on the core is `^3.0.0` widened by the
-  core's `3.1.0-next` line (`^3.0.0 || ^3.1.0-next.0`), so that line installs
-  underneath one; a prerelease of another version does not, and each later
-  prerelease line needs a widening of its own. The widening stays once its
-  version is stable: narrowing it would fail an app still on one of its
-  prereleases.
+  off this file. The peer range on the core is `^3.7.0` in every parser but
+  `parser-i18next`: their declarations name the types of the selector contract
+  that core adds. `parser-i18next` reads nothing of it and keeps
+  `^3.0.0 || ^3.1.0-next.0`, which admits the `3.1.0-next` line; a prerelease
+  of another version it does not, and it is not narrowed for the bump alone.
 - **A `parser-curly` release means a `sveltekit-i18n` release**, which pins
   it exactly: plan them as one release (base's §4, *Releases*), this package
   first. A parser is published after `base` and before the extensions, whose
