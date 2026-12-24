@@ -5,7 +5,7 @@ What `node bench/run.mjs --all` measured on the parsers of this repository, besi
 Each parser is measured on a message of the same kind written in its own format, so a figure is the cost of a format and of its implementation together, the dependency included, never of the adapter in this repository alone. Times compare only within this file: every parser ran on the same machine, its processes taking turns with the others'.
 
 Node v24.24.0, linux x64; times are medians of 11 processes per parser, each the median of its rounds, and heap held is the median of as many processes again, each giving one reading per row. A spread leaves out a quarter of a row's samples, rounded down, at each end. Sizes include the parser's dependencies. Heap held is the JavaScript heap: what ICU allocates for an `Intl` object is outside it.
-CPU: Intel(R) Xeon(R) 6973P-C, 4 logical.
+CPU: AMD EPYC 9V45 96-Core Processor, 4 logical.
 
 | Parser | Version in the tree | Dependencies | Compiled messages kept |
 | --- | --- | --- | ---: |
@@ -13,7 +13,7 @@ CPU: Intel(R) Xeon(R) 6973P-C, 4 logical.
 | `@sveltekit-i18n/parser-fluent` | 3.0.0 | @fluent/bundle 0.19.1 | 10,000 |
 | `@sveltekit-i18n/parser-i18next` | 3.0.5 | i18next 26.7.2 | none |
 | `@sveltekit-i18n/parser-icu` | 3.2.0 | intl-messageformat 13.0.0 | 10,000 |
-| `@sveltekit-i18n/parser-mf2` | 3.1.1 | messageformat 4.1.0 | 10,000 |
+| `@sveltekit-i18n/parser-mf2` | 3.2.0 | messageformat 4.1.0 | 10,000 |
 
 ## Sizes
 
@@ -36,34 +36,34 @@ Microseconds and milliseconds, of one machine at one time: compare them only wit
 
 | Row | parser-curly | parser-fluent | parser-i18next | parser-icu | parser-mf2 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| parser(options) | ***0.22 µs (0.208 to 0.226)*** | 0.341 µs (0.331 to 0.35) | 23.3 µs (22.6 to 25.9) | 0.476 µs (0.459 to 0.538) | 1.03 µs (1.02 to 1.05) |
-| parse, plain text, a message parsed for the first time | ***0.118 µs (0.112 to 0.134)*** | 2.62 µs (2.54 to 2.69) | 0.819 µs (0.799 to 0.887) | 4.93 µs (4.8 to 5.26) | 6.3 µs (6.23 to 6.37) |
-| parse, plain text, the same message again | 0.116 µs (0.11 to 0.118) | ***0.0539 µs (0.0521 to 0.0754)*** | 0.396 µs (0.376 to 0.418) | 0.132 µs (0.124 to 0.162) | 0.143 µs (0.131 to 0.154) |
-| extractParams, plain text | ***0.161 µs (0.155 to 0.219)*** | 1.34 µs (1.3 to 1.36) | 0.644 µs (0.436 to 0.654) | 0.657 µs (0.453 to 0.71) | 0.765 µs (0.743 to 0.814) |
-| parse, one placeholder, a message parsed for the first time | 2.41 µs (2.27 to 2.84) | 2.73 µs (2.64 to 2.78) | ***0.898 µs (0.833 to 1.03)*** | 6.59 µs (5.83 to 6.63) | 5.66 µs (5.62 to 6.25) |
-| parse, one placeholder, the same message again | 0.332 µs (0.284 to 0.368) | ***0.178 µs (0.176 to 0.179)*** | 0.585 µs (0.577 to 0.622) | 0.383 µs (0.369 to 0.408) | 0.595 µs (0.539 to 0.613) |
-| extractParams, one placeholder | 0.968 µs (0.915 to 1.01) | 1.95 µs (1.92 to 2.06) | ***0.8 µs (0.762 to 0.842)*** | 1.44 µs (1.4 to 1.57) | 1.09 µs (1.06 to 1.16) |
-| parse, plural, a message parsed for the first time | ***3.08 µs (3.06 to 3.12)*** | 6.42 µs (6.35 to 6.52) | n/a | 9.45 µs (9.38 to 9.59) | 37.5 µs (36.8 to 41.7) |
-| parse, plural, the same message again | ***0.736 µs (0.709 to 0.811)*** | 1.52 µs (1.4 to 1.56) | n/a | 1.55 µs (1.48 to 1.58) | 26.9 µs (26.7 to 27.2) |
-| extractParams, plural | ***2.41 µs (2.38 to 2.43)*** | 5.11 µs (5.05 to 5.22) | n/a | 4.16 µs (4.06 to 4.22) | 6.01 µs (5.63 to 6.58) |
-| parse, select, a message parsed for the first time | ***2.42 µs (2.38 to 2.45)*** | 5.02 µs (4.93 to 5.13) | n/a | 7.99 µs (7.92 to 8.07) | 9.42 µs (9.19 to 10.2) |
-| parse, select, the same message again | 0.28 µs (0.279 to 0.287) | 0.26 µs (0.173 to 0.265) | n/a | ***0.235 µs (0.228 to 0.263)*** | 0.656 µs (0.644 to 0.722) |
-| extractParams, select | ***2.21 µs (2.16 to 2.23)*** | 4.66 µs (4.61 to 4.87) | n/a | 4.35 µs (4.22 to 4.83) | 4.47 µs (4.31 to 4.67) |
-| parse, number, a message parsed for the first time | ***2.12 µs (2.11 to 2.18)*** | 4.13 µs (4.1 to 4.34) | 2.76 µs (2.69 to 2.95) | 6.52 µs (6.49 to 6.81) | 23.5 µs (23.4 to 24.6) |
-| parse, number, the same message again | 0.866 µs (0.855 to 0.874) | 1.02 µs (0.912 to 1.11) | 2.47 µs (2.45 to 2.5) | ***0.765 µs (0.726 to 0.785)*** | 17.3 µs (17.1 to 17.4) |
-| extractParams, number | 1.06 µs (1.04 to 1.09) | 2.44 µs (2.34 to 2.64) | ***1.02 µs (0.993 to 1.05)*** | 1.7 µs (1.67 to 1.89) | 1.38 µs (1.27 to 1.39) |
-| parse, date, a message parsed for the first time | ***2.23 µs (2.18 to 2.25)*** | 5.9 µs (5.72 to 5.93) | 2.96 µs (2.92 to 3.11) | 6.68 µs (6.56 to 7.33) | 48.1 µs (46.1 to 49) |
-| parse, date, the same message again | 1.07 µs (1.06 to 1.09) | 1.8 µs (1.71 to 2.21) | 2.78 µs (2.76 to 2.9) | ***0.885 µs (0.873 to 1)*** | 39.3 µs (38.7 to 39.9) |
-| extractParams, date | ***0.946 µs (0.94 to 0.99)*** | 2.83 µs (2.73 to 2.92) | 0.968 µs (0.949 to 0.983) | 1.63 µs (1.61 to 1.8) | 1.28 µs (1.24 to 1.38) |
-| extractParams over a catalogue of 10,000 messages | 12 ms (11.9 to 12.3) | 34.1 ms (30.7 to 34.6) | ***6.99 ms (6.85 to 7.06)*** | 22.8 ms (22.6 to 23.9) | 21 ms (20.9 to 21.7) |
-| extractSelectors, plain text | ***0.206 µs (0.154 to 0.21)*** | 1.41 µs (1.36 to 1.43) | n/a | 0.445 µs (0.397 to 0.513) | 0.505 µs (0.499 to 0.527) |
-| extractSelectors, one placeholder | ***0.512 µs (0.474 to 0.678)*** | 1.8 µs (1.76 to 1.83) | n/a | 1.38 µs (1.35 to 1.47) | 0.748 µs (0.736 to 0.782) |
-| extractSelectors, plural | ***2.32 µs (2.32 to 2.34)*** | 4 µs (3.94 to 4.08) | n/a | 4.38 µs (4.36 to 4.54) | 3.28 µs (3.15 to 3.33) |
-| extractSelectors, select | ***2.04 µs (2 to 2.07)*** | 3.87 µs (3.85 to 4.12) | n/a | 4.71 µs (4.6 to 5.06) | 3.03 µs (2.99 to 3.36) |
-| extractSelectors, number | ***0.721 µs (0.691 to 0.732)*** | 2.21 µs (2.16 to 2.39) | n/a | 1.59 µs (1.54 to 1.74) | 0.964 µs (0.925 to 1) |
-| extractSelectors, date | ***0.654 µs (0.63 to 0.674)*** | 2.61 µs (2.53 to 2.79) | n/a | 1.51 µs (1.49 to 1.64) | 0.949 µs (0.911 to 1.02) |
-| extractSelectors over a catalogue of 10,000 messages | ***10.3 ms (10.1 to 10.5)*** | 26.9 ms (26.5 to 27) | n/a | 23.3 ms (23.2 to 23.4) | 15.5 ms (15.3 to 15.9) |
-| fastest, of the rows measured | 18 of 27 | 2 of 27 | 4 of 14 | 3 of 27 | 0 of 27 |
+| parser(options) | ***0.124 µs (0.121 to 0.13)*** | 0.16 µs (0.126 to 0.212) | 21 µs (20.7 to 21.5) | 0.251 µs (0.229 to 0.283) | 1.13 µs (1.1 to 1.14) |
+| parse, plain text, a message parsed for the first time | ***0.0877 µs (0.0858 to 0.088)*** | 2.58 µs (2.34 to 2.81) | 0.806 µs (0.797 to 0.828) | 4.68 µs (4.57 to 4.8) | 5.94 µs (5.88 to 6.09) |
+| parse, plain text, the same message again | 0.0876 µs (0.0837 to 0.0936) | ***0.0437 µs (0.038 to 0.0652)*** | 0.234 µs (0.227 to 0.258) | 0.141 µs (0.116 to 0.149) | 0.0914 µs (0.0899 to 0.0957) |
+| extractParams, plain text | ***0.117 µs (0.105 to 0.177)*** | 1.38 µs (1.33 to 1.39) | 0.305 µs (0.265 to 0.525) | 0.603 µs (0.463 to 0.659) | 0.39 µs (0.385 to 0.451) |
+| parse, one placeholder, a message parsed for the first time | 2.66 µs (2.57 to 2.74) | 2.5 µs (2.37 to 2.58) | ***0.753 µs (0.743 to 0.767)*** | 6.39 µs (5.26 to 6.53) | 4.94 µs (4.72 to 5) |
+| parse, one placeholder, the same message again | 0.248 µs (0.207 to 0.298) | ***0.14 µs (0.134 to 0.145)*** | 0.621 µs (0.613 to 0.636) | 0.365 µs (0.358 to 0.374) | 0.59 µs (0.573 to 0.597) |
+| extractParams, one placeholder | 0.853 µs (0.821 to 0.873) | 1.9 µs (1.87 to 1.95) | ***0.651 µs (0.594 to 0.711)*** | 1.22 µs (1.19 to 1.25) | 0.887 µs (0.854 to 0.908) |
+| parse, plural, a message parsed for the first time | ***2.74 µs (2.67 to 2.81)*** | 5.67 µs (5.48 to 5.85) | n/a | 8.04 µs (7.98 to 8.18) | 30.1 µs (29.5 to 31.1) |
+| parse, plural, the same message again | ***0.794 µs (0.787 to 0.804)*** | 1.45 µs (1.42 to 1.46) | n/a | 1.35 µs (1.33 to 1.37) | 22.2 µs (22 to 22.5) |
+| extractParams, plural | ***1.79 µs (1.76 to 1.84)*** | 4.44 µs (4.35 to 4.47) | n/a | 3.4 µs (3.37 to 3.46) | 5.5 µs (5.26 to 5.88) |
+| parse, select, a message parsed for the first time | ***2.03 µs (1.97 to 2.05)*** | 4.44 µs (4.42 to 4.51) | n/a | 6.81 µs (6.7 to 7.03) | 7.6 µs (7.56 to 7.91) |
+| parse, select, the same message again | 0.224 µs (0.219 to 0.247) | ***0.129 µs (0.125 to 0.135)*** | n/a | 0.192 µs (0.187 to 0.199) | 0.731 µs (0.72 to 0.739) |
+| extractParams, select | ***1.61 µs (1.6 to 1.63)*** | 4 µs (3.97 to 4.04) | n/a | 3.56 µs (3.47 to 3.65) | 3.84 µs (3.68 to 4.08) |
+| parse, number, a message parsed for the first time | ***1.97 µs (1.88 to 2)*** | 3.54 µs (3.45 to 3.69) | 2.27 µs (2.22 to 2.3) | 5.56 µs (5.49 to 5.72) | 19.6 µs (19.2 to 20.6) |
+| parse, number, the same message again | 0.916 µs (0.894 to 0.928) | 0.985 µs (0.974 to 1.01) | 2.04 µs (2.02 to 2.05) | ***0.77 µs (0.758 to 0.785)*** | 14.6 µs (14.3 to 14.7) |
+| extractParams, number | 0.938 µs (0.899 to 1.11) | 1.95 µs (1.93 to 1.97) | ***0.821 µs (0.784 to 0.854)*** | 1.53 µs (1.51 to 1.56) | 1.08 µs (1.05 to 1.11) |
+| parse, date, a message parsed for the first time | ***2.09 µs (2.02 to 2.11)*** | 4.94 µs (4.75 to 4.99) | 2.43 µs (2.38 to 2.46) | 5.62 µs (5.55 to 5.72) | 40.7 µs (40 to 40.9) |
+| parse, date, the same message again | 1.07 µs (1.06 to 1.11) | 1.47 µs (1.46 to 1.48) | 2.32 µs (2.29 to 2.35) | ***0.962 µs (0.945 to 0.976)*** | 33.2 µs (32.4 to 33.9) |
+| extractParams, date | 0.806 µs (0.791 to 0.819) | 2.29 µs (2.26 to 2.35) | ***0.738 µs (0.726 to 0.75)*** | 1.47 µs (1.45 to 1.49) | 1.25 µs (1.21 to 1.32) |
+| extractParams over a catalogue of 10,000 messages | 9.1 ms (8.93 to 9.26) | 30.3 ms (29.7 to 30.9) | ***6.11 ms (5.92 to 6.18)*** | 19.7 ms (19.2 to 20.3) | 19.9 ms (17.9 to 20.1) |
+| extractSelectors, plain text | ***0.159 µs (0.091 to 0.164)*** | 1.3 µs (1.29 to 1.31) | n/a | 0.318 µs (0.297 to 0.341) | 0.28 µs (0.277 to 0.293) |
+| extractSelectors, one placeholder | ***0.38 µs (0.358 to 0.449)*** | 1.62 µs (1.6 to 1.65) | n/a | 1.11 µs (1.06 to 1.13) | 0.571 µs (0.56 to 0.588) |
+| extractSelectors, plural | ***1.71 µs (1.66 to 1.81)*** | 3.39 µs (3.35 to 3.48) | n/a | 3.65 µs (3.64 to 3.72) | 2.78 µs (2.67 to 2.81) |
+| extractSelectors, select | ***1.39 µs (1.37 to 1.45)*** | 3.19 µs (3.17 to 3.25) | n/a | 3.73 µs (3.68 to 3.8) | 2.58 µs (2.49 to 2.71) |
+| extractSelectors, number | ***0.499 µs (0.483 to 0.509)*** | 1.82 µs (1.81 to 1.85) | n/a | 1.35 µs (1.32 to 1.39) | 0.761 µs (0.748 to 0.782) |
+| extractSelectors, date | ***0.475 µs (0.452 to 0.485)*** | 2.13 µs (2.09 to 2.16) | n/a | 1.28 µs (1.26 to 1.33) | 0.764 µs (0.734 to 0.789) |
+| extractSelectors over a catalogue of 10,000 messages | ***7.19 ms (7.1 to 7.4)*** | 23.3 ms (23.1 to 23.7) | n/a | 19.9 ms (19.7 to 20.4) | 13.1 ms (12.7 to 13.3) |
+| fastest, of the rows measured | 17 of 27 | 3 of 27 | 5 of 14 | 2 of 27 | 0 of 27 |
 
 n/a under `parser-i18next`: i18next selects a plural and a context by key suffix (`key_one`, `key_male`), outside the message, so it has no plural and no select label, and no selection for an `extractSelectorsFactory` to report.
 
@@ -73,7 +73,7 @@ Bytes of the JavaScript heap a parser holds, the same on every run of one Node v
 
 | Row | parser-curly | parser-fluent | parser-i18next | parser-icu | parser-mf2 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| JS heap held per parser built and dropped, from 200 to 600 parsers | 0 B/parser | 0 B/parser (0 to 0.1) | 0.2 B/parser | 0 B/parser | 0 B/parser |
-| JS heap held per message parsed, short of the limit | 957.9 B/message | 910 B/message | 0 B/message | 2,832.6 B/message | 1,827.3 B/message |
+| JS heap held per parser built and dropped, from 200 to 600 parsers | 0 B/parser | 0 B/parser (0 to 0.4) | 0.2 B/parser | 0 B/parser | 0 B/parser |
+| JS heap held per message parsed, short of the limit | 957.9 B/message | 910 B/message (909.9 to 910) | 0 B/message | 2,832.6 B/message | 1,827.3 B/message |
 | JS heap held per message parsed, far past the limit | 0 B/message | 0 B/message | 0 B/message | 0 B/message | 0 B/message |
 | JS heap held per parse of a message parsed before | 0 B/parse | 0 B/parse | 0 B/parse | 0 B/parse | 0 B/parse |
