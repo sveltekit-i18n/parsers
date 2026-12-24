@@ -51,6 +51,25 @@ type Branch = { param: string; branch: string };
 type Source = { param?: string; fn?: string };
 
 /**
+ * The data model of a message. A catalogue leaf is arbitrary data; only text
+ * is a message. The parser throws on anything else, and on text it cannot
+ * parse, and the validation rejects a message the formatter would.
+ */
+const modelOf = (message: unknown): Model.Message | undefined => {
+  if (typeof message !== 'string') return undefined;
+
+  try {
+    const model = parseMessage(message);
+
+    validate(model);
+
+    return model;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
  * Builds the extractor base's build-time contract describes, from the same
  * options `parser()` takes. None of them changes what a message names - the
  * syntax is the specification's, and a custom function narrows nothing - so
@@ -65,19 +84,9 @@ type Source = { param?: string; fn?: string };
  * message use it.
  */
 export const extractParamsFactory: Parser.ExtractParamsFactory = () => (message) => {
-  // A catalogue leaf is arbitrary data; only text can name parameters. The
-  // parser throws on anything else, and on text it cannot parse, and the
-  // validation rejects a message the formatter would.
-  if (typeof message !== 'string') return [];
+  const model = modelOf(message);
 
-  let model: Model.Message;
-
-  try {
-    model = parseMessage(message);
-    validate(model);
-  } catch {
-    return [];
-  }
+  if (model === undefined) return [];
 
   // A declaration may only reference variables declared before it, so one
   // pass in declaration order settles every local: at a payload key, or at a
@@ -194,4 +203,131 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = () => (message)
   });
 
   return order.map((name) => found.get(name)!);
+};
+
+/**
+ * What a variable selects by: the payload key it reads, the kind of selection
+ * its value makes (`undefined` when it makes none this extractor can name),
+ * and the `select` option its value carries into a numeric function that
+ * reads it - its literal value, `true` when the value is not known.
+ */
+type Selection = { param?: string; kind?: BaseParser.Selector['kind']; select?: string | true };
+
+const NUMERIC = new Set(['number', 'integer', 'offset', 'percent', 'currency', 'unit']);
+
+/**
+ * The kind of a numeric selection by the `select` option its value carries,
+ * which the formatter hands `Intl.PluralRules` as its `type`: a plural
+ * category with none or `cardinal`, an ordinal one with `ordinal`, or the
+ * value itself with `exact`. Any other value but an empty one makes
+ * `Intl.PluralRules` throw - `plural` too - and one not known here may be any
+ * of them.
+ */
+const numericKind = (select: string | true | undefined): BaseParser.Selector['kind'] | undefined => {
+  switch (select) {
+    case undefined:
+    case 'cardinal': return 'plural';
+    case 'ordinal': return 'ordinal';
+    case 'exact': return 'select';
+    default: return undefined;
+  }
+};
+
+/**
+ * Builds the selector extractor base's build-time contract describes, from
+ * the options `extractParamsFactory()` takes, reading the same data model.
+ *
+ * Each selector of a `.match` is reported by its position, as a selection of
+ * the payload key its variable reads, with the keys its variants list at that
+ * position by their value, the data model's, and `*`, the catch-all every
+ * selector has, as the fallback. A selection is named as the functions `parser()` selects with
+ * make it: `:number` and `:integer` by plural category, also under
+ * `select=cardinal`, by ordinal one under `select=ordinal` and by the value
+ * alone under `select=exact`; `:offset` and `:percent` by plural category or
+ * by the `select` the number they read carries, never by what their own says;
+ * and `:string` by the value. A selector on no payload key, through a
+ * function that does not select or through one `functions` replaces, or whose
+ * `select`, stated on `:number` or `:integer` or carried, selects by none of
+ * these, is not reported.
+ */
+export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
+  // The parser spreads `functions` over the draft ones, which copies its own
+  // enumerable entries alone.
+  const replaced = new Set(Object.keys(options?.functions ?? {}));
+
+  const extractSelectors = (message: BaseParser.Value) => {
+    const model = modelOf(message);
+
+    if (model === undefined || model.type !== 'select') return [];
+
+    // As in `extractParamsFactory`, one pass in declaration order settles
+    // every local. A value carries the options of the numeric value it was
+    // made from, and the formatter refuses to select by a `select` option no
+    // literal of the selecting expression states.
+    const sources = new Map<string, Selection>();
+    const resolve = (name: string): Selection => sources.get(name) ?? { param: name };
+
+    model.declarations.forEach(({ type, name, value: { arg, functionRef } }) => {
+      const inner: Selection = type === 'input' ? { param: name } : arg?.type === 'variable' ? resolve(arg.name) : {};
+
+      if (functionRef === undefined) {
+        sources.set(name, inner);
+
+        return;
+      }
+
+      const { name: fn, options: stated } = functionRef;
+      const select = stated?.select;
+      const literal = select?.type === 'literal';
+
+      if (replaced.has(fn) || !(fn === 'string' || NUMERIC.has(fn))) {
+        sources.set(name, { param: inner.param });
+
+        return;
+      }
+
+      if (fn === 'string') {
+        sources.set(name, { param: inner.param, kind: 'select' });
+
+        return;
+      }
+
+      if (fn === 'currency' || fn === 'unit') {
+        sources.set(name, { param: inner.param, select: inner.select });
+
+        return;
+      }
+
+      if (fn === 'number' || fn === 'integer') {
+        const carried = select === undefined ? inner.select : literal ? select.value : true;
+        const selects = select === undefined ? inner.select === undefined : literal;
+
+        sources.set(name, { param: inner.param, select: carried, ...(selects ? { kind: numericKind(carried) } : {}) });
+
+        return;
+      }
+
+      // `:offset` and `:percent` read no `select` of their own, but carry the
+      // one of their operand, which a literal of theirs then lets them select by.
+      const selects = inner.select === undefined || literal;
+
+      sources.set(name, { param: inner.param, select: inner.select, ...(selects ? { kind: numericKind(inner.select) } : {}) });
+    });
+
+    return model.selectors.flatMap(({ name }, position): BaseParser.Selector[] => {
+      const { param, kind } = resolve(name);
+
+      if (param === undefined || kind === undefined) return [];
+
+      const branches = [...new Set(model.variants.map(({ keys }) => {
+        const key = keys[position];
+
+        return key.type === '*' ? '*' : key.value;
+      }))];
+
+      return [{ param, kind, branches, fallback: '*' }];
+    });
+  };
+
+  return Object.assign(extractSelectors, { kinds: Object.freeze(['plural', 'ordinal', 'select'] as const) });
 };

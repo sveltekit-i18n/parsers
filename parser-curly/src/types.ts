@@ -72,6 +72,16 @@ export namespace Parser {
   export type ExtractParams = BaseParser.ExtractParams;
 
   export type ExtractParamsFactory = <Props = {}, Key extends string = Modifier.Key>(options?: ExtractOptions<Key, Props>) => ExtractParams;
+
+  /**
+   * Reports the selectors a message states - each `plural`, `ordinal` and `eq`
+   * selection with the option keys it lists - so a catalogue checker can tell
+   * whether a locale's message has every branch the locale needs. Like
+   * `ExtractParams`, a named export rather than a member of the parser object.
+   */
+  export type ExtractSelectors = BaseParser.ExtractSelectors;
+
+  export type ExtractSelectorsFactory = <Props = {}, Key extends string = Modifier.Key>(options?: ExtractOptions<Key, Props>) => ExtractSelectors;
 }
 
 /**

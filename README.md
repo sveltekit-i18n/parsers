@@ -22,6 +22,7 @@ npm install @sveltekit-i18n/parser-curly
 - Comparison operators: `eq`, `ne`, `lt`, `gt`, `lte`, `gte`
 - Custom modifiers support
 - Build-time parameter extraction: `extractParamsFactory`, which [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) reads to fill `config.schema`
+- Build-time selector extraction: `extractSelectorsFactory`, which reports the plurals and selects a message states, so a catalogue checker can find a locale's missing branches
 - Message description for editors and linters: `cst`
 - One dependency: the format's reference implementation
 
@@ -54,6 +55,7 @@ npm install @sveltekit-i18n/parser-icu
 - Number formatting: `{price, number, ::currency/USD}`
 - Date/time formatting: `{date, date, ::yyyyMMdd}`
 - Build-time parameter extraction: `extractParamsFactory`, which [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) reads to fill `config.schema`
+- Build-time selector extraction: `extractSelectorsFactory`, which reports the plurals and selects a message states, so a catalogue checker can find a locale's missing branches
 
 **Example:**
 ```json
@@ -83,6 +85,7 @@ npm install @sveltekit-i18n/parser-mf2
 - Selection with plural categories and exact matches: `.match $count` / `0 {{None}}` / `one {{One}}` / `* {{{$count}}}`
 - Date, time, currency, percent and unit formatting out of the box
 - Build-time parameter extraction: `extractParamsFactory`, which [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) reads to fill `config.schema`
+- Build-time selector extraction: `extractSelectorsFactory`, which reports the plurals and selects a message states, so a catalogue checker can find a locale's missing branches
 
 **Example:**
 ```json
@@ -111,7 +114,7 @@ npm install @sveltekit-i18n/parser-i18next
 - Per-call `formatParams` and custom formats
 - i18next's own `interpolation` options and `missingInterpolationHandler`
 - Build-time parameter extraction: `extractParamsFactory`, which [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) reads to fill `config.schema`
-- One dependency: `i18next` itself, about 44 kB minified
+- One dependency: `i18next` itself, about 50 kB minified
 
 **Example:**
 ```json
@@ -142,6 +145,7 @@ npm install @sveltekit-i18n/parser-fluent
 - Terms, per locale: shared fragments such as a brand name, with grammatical forms of their own
 - Custom functions, and Fluent's `useIsolating` and `transform`
 - Build-time parameter extraction: `extractParamsFactory`, which [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) reads to fill `config.schema`
+- Build-time selector extraction: `extractSelectorsFactory`, which reports the plurals and selects a message states, so a catalogue checker can find a locale's missing branches
 
 **Example:**
 ```json
@@ -179,7 +183,7 @@ npm install @sveltekit-i18n/parser-fluent
 - Your translation files are already written for i18next
 - You want i18next's own engine rendering them, so nothing changes on the way
 - You need its built-in `number`, `currency`, `datetime`, `relativetime` and `list` formats
-- A dependency of about 44 kB is a fair price for not rewriting a catalogue
+- A dependency of about 50 kB is a fair price for not rewriting a catalogue
 
 ### Use `parser-fluent` if:
 - Your translations are already written in Fluent, or you want Mozilla's localization system
@@ -329,7 +333,7 @@ const advancedParser = (config = {}) => ({
 
 ### The Build-time Half
 
-A parser may also export `extractParamsFactory` (typed `Parser.ExtractParamsFactory` in `@sveltekit-i18n/base`): given the options the parser is built from, it returns a function reporting the parameters a message names. It is a separate named export rather than a member of the parser object, so a bundle that never reaches it drops it, and the core never calls it; a schema generator such as [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) does. See [the build-time half](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#the-build-time-half) of the parser contract.
+A parser may also export `extractParamsFactory` (typed `Parser.ExtractParamsFactory` in `@sveltekit-i18n/base`): given the options the parser is built from, it returns a function reporting the parameters a message names. It is a separate named export rather than a member of the parser object, so a bundle that never reaches it drops it, and the core never calls it; a schema generator such as [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen) does. See [the build-time half](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#the-build-time-half) of the parser contract. It may likewise export `extractSelectorsFactory` (`Parser.ExtractSelectorsFactory`, base 3.7): a function reporting the plurals and selects a message states, with the `kinds` it can report on it, so a catalogue checker can find a locale's message that lacks a branch the locale needs. See [message selector extraction](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#message-selector-extraction).
 
 ### Using Your Custom Parser
 

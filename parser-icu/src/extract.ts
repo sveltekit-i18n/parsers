@@ -77,37 +77,44 @@ const mergeKinds = (current: Kinds, next: BaseParser.ParamKind): Kinds => {
 type Branch = { param: string; branch: string };
 
 /**
+ * The AST of a message, read with the parser `intl-messageformat` compiles
+ * with, however many copies an install holds. `getAst()` reads the same AST at
+ * the cost of an instance, and the locale it resolves, per message. A
+ * catalogue leaf is arbitrary data and only text is a message; the ICU parser
+ * throws on anything else, and on text it cannot parse.
+ */
+const elementsOf = (message: unknown, options: Parser.ExtractOptions | undefined): MessageFormatElement[] | undefined => {
+  if (typeof message !== 'string') return undefined;
+
+  const parse = IntlMessageFormat.__parse;
+
+  if (parse === undefined) return undefined;
+
+  try {
+    return parse(message, options);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
  * Builds the extractor base's build-time contract describes, from the same
  * options `parser()` takes. They reach the same parse the runtime reaches, so
  * an option that changes what a message MEANS - `ignoreTag` makes `<b>x</b>`
  * literal text rather than a callback the payload carries - changes what it
  * names here too.
  *
- * A parameter is reported once, in the order the message first names it,
+ * A parameter is reported once, in the order the message first names it - but
+ * for what stands under an integer key, which the AST lists first - and
  * saying what every placeholder naming it says together. One that every
  * placeholder puts under a selector branch is reported optional and carries
  * the branches of its first mention, outermost first - only some branches of
  * the message use it.
  */
 export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (message) => {
-  // A catalogue leaf is arbitrary data; only text can name parameters. The
-  // ICU parser throws on anything else, and on text it cannot parse.
-  if (typeof message !== 'string') return [];
+  const elements = elementsOf(message, options);
 
-  // The parser `intl-messageformat` compiles with, however many copies an
-  // install holds. `getAst()` reads the same AST at the cost of an instance,
-  // and the locale it resolves, per message.
-  const parse = IntlMessageFormat.__parse;
-
-  if (parse === undefined) return [];
-
-  let elements: MessageFormatElement[];
-
-  try {
-    elements = parse(message, options);
-  } catch {
-    return [];
-  }
+  if (elements === undefined) return [];
 
   const order: string[] = [];
   const found = new Map<string, BaseParser.ParamSpec>();
@@ -191,4 +198,75 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
   }
 
   return order.map((name) => found.get(name)!);
+};
+
+/**
+ * Builds the selector extractor base's build-time contract describes, from
+ * the options `extractParamsFactory()` takes, reading the same AST.
+ *
+ * Every `plural`, `selectordinal` and `select` is reported where it stands, in
+ * the order the message states them - but for integer keys (`0`, `12`), which
+ * the AST lists first, ascending - with its option keys by their value - `=0`
+ * and `one` alike - and `other`, the branch ICU takes for any value no
+ * other takes, as the fallback where the message states it.
+ */
+export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
+  const extractSelectors = (message: BaseParser.Value) => {
+    const elements = elementsOf(message, options);
+
+    if (elements === undefined) return [];
+
+    const selectors: BaseParser.Selector[] = [];
+    // A branch waits with its parent's `when`, so only the branches on the path
+    // being walked hold a list of their own, never their waiting siblings.
+    const frames: { nodes: readonly MessageFormatElement[]; next: number; when: readonly Branch[]; branch?: Branch }[] = [{ nodes: elements, next: 0, when: [] }];
+
+    for (let frame = frames.at(-1); frame; frame = frames.at(-1)) {
+      if (frame.next === frame.nodes.length) {
+        frames.pop();
+        continue;
+      }
+
+      if (frame.branch) {
+        frame.when = [...frame.when, frame.branch];
+        delete frame.branch;
+      }
+
+      const node = frame.nodes[frame.next];
+      const { when } = frame;
+
+      frame.next += 1;
+
+      if (node.type === TYPE.tag) {
+        frames.push({ nodes: node.children, next: 0, when });
+        continue;
+      }
+
+      if (node.type !== TYPE.select && node.type !== TYPE.plural) continue;
+
+      const stated = Object.entries(node.options);
+      const branches = stated.map(([branch]) => branch);
+      const kind = node.type === TYPE.select ? 'select' : node.pluralType === 'ordinal' ? 'ordinal' : 'plural';
+
+      selectors.push({
+        param: node.value,
+        kind,
+        branches,
+        // `requiresOtherClause: false` lets a message leave it out.
+        ...(branches.includes('other') ? { fallback: 'other' } : {}),
+        ...(when.length > 0 ? { when } : {}),
+      });
+
+      // Pushed last to first, so the first branch is read first.
+      for (let option = stated.length - 1; option >= 0; option -= 1) {
+        const [branch, { value }] = stated[option];
+
+        frames.push({ nodes: value, next: 0, when, branch: { param: node.value, branch } });
+      }
+    }
+
+    return selectors;
+  };
+
+  return Object.assign(extractSelectors, { kinds: Object.freeze(['plural', 'ordinal', 'select'] as const) });
 };

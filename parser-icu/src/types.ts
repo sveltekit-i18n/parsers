@@ -72,9 +72,10 @@ export namespace Parser {
    * takes, so an extractor is built the way the app builds its parser -
    * `ignoreTag` turns `<b>x</b>` into literal text and the callback the payload
    * carried for it is gone. Extraction formats, caches and reports nothing, so
-   * none of `formatters`, `cacheLimit` and `onReport` belongs here.
+   * `formatters` changes nothing here, and `cacheLimit` and `onReport` are not
+   * among them.
    */
-  export type ExtractOptions = IntlMessageFormatOptions;
+  export type ExtractOptions = Omit<Options, 'onReport' | 'cacheLimit'>;
 
   /**
    * Reports the parameters a message names. The build-time half of the parser
@@ -85,6 +86,16 @@ export namespace Parser {
   export type ExtractParams = P.ExtractParams;
 
   export type ExtractParamsFactory = P.ExtractParamsFactory<ExtractOptions>;
+
+  /**
+   * Reports the selectors a message states - each `plural`, `selectordinal`
+   * and `select` with the option keys it lists - so a catalogue checker can
+   * tell whether a locale's message has every branch the locale needs. Like
+   * `ExtractParams`, a named export rather than a member of the parser object.
+   */
+  export type ExtractSelectors = P.ExtractSelectors;
+
+  export type ExtractSelectorsFactory = P.ExtractSelectorsFactory<ExtractOptions>;
 }
 
 export type Config<Payload = Parser.PayloadDefault> = C.T<Parser.Params<Payload>, string>;

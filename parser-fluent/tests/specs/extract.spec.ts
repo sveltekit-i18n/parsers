@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FluentResource } from '@fluent/bundle';
-import { extractParamsFactory } from '../../src';
+import parser, { extractParamsFactory, extractSelectorsFactory, FluentNumber } from '../../src';
 import { TRANSLATIONS } from '../data';
 
 const initLocale = 'en';
@@ -220,5 +220,125 @@ describe('the syntax tree of @fluent/bundle', () => {
 
   it('spells plain text as a string', () => {
     expect(valueOf('Hello')).toBe('Hello');
+  });
+});
+
+const extractSelectors = extractSelectorsFactory();
+
+const render = (source: string, payload: Record<string, unknown>, locale = initLocale) => parser({ onReport: null, useIsolating: false }).parse(source, [payload], locale, 'key');
+
+describe('extractSelectorsFactory', () => {
+  it('declares the kinds of selection it reports', () => {
+    expect(extractSelectors.kinds).toEqual(['plural', 'select']);
+    expect(Object.isFrozen(extractSelectors.kinds)).toBe(true);
+  });
+
+  it('reports each selector on a variable with its variant keys and the default variant\'s as the fallback', () => {
+    expect(extractSelectors(message(initLocale, 'common.plural'))).toEqual([
+      { param: 'count', kind: 'plural', branches: ['0', 'one', 'other'], fallback: 'other' },
+    ]);
+    expect(extractSelectors(message(initLocale, 'common.select'))).toEqual([
+      { param: 'gender', kind: 'select', branches: ['male', 'female', 'other'], fallback: 'other' },
+    ]);
+    expect(extractSelectors(message('cy', 'common.dogs_exact'))).toEqual([
+      { param: 'd', kind: 'plural', branches: ['0', 'zero', 'one', 'two', 'few', 'many', 'other'], fallback: 'other' },
+    ]);
+  });
+
+  it('names a number key by its value, which the runtime compares', () => {
+    const exact = '{ $n ->\n    [1.0] exact\n   *[other] rest\n}';
+
+    expect(extractSelectors(exact)).toEqual([{ param: 'n', kind: 'plural', branches: ['1', 'other'], fallback: 'other' }]);
+    expect(render(exact, { n: 1 })).toBe('exact');
+  });
+
+  it('names the default variant by its key, whatever it is', () => {
+    const few = '{ $n ->\n    [few] { $n } kusy\n   *[one] { $n } kus\n}';
+
+    expect(extractSelectors(few)).toEqual([{ param: 'n', kind: 'plural', branches: ['few', 'one'], fallback: 'one' }]);
+    // Five is `many` in Czech, which no variant takes.
+    expect(render(few, { n: 5 }, 'cs')).toBe('5 kus');
+  });
+
+  it('reads a selector on a variable as a selection by the value when no key is a number or a plural category but `other`', () => {
+    expect(extractSelectors('{ $tier ->\n    [gold] Gold\n   *[other] Basic\n}')).toEqual([
+      { param: 'tier', kind: 'select', branches: ['gold', 'other'], fallback: 'other' },
+    ]);
+    expect(extractSelectors('{ $n ->\n   *[other] Any\n}')).toEqual([{ param: 'n', kind: 'select', branches: ['other'], fallback: 'other' }]);
+  });
+
+  it('reads a selector through the builtin `NUMBER` as a plural, unless `functions` replaces it', () => {
+    const number = '{ NUMBER($n, minimumFractionDigits: 1) ->\n    [one] one\n   *[other] other\n}';
+    // `NUMBER` takes no `type` from a message, so this one selects by the
+    // cardinal category: two is `other` in English.
+    const ordinal = '{ NUMBER($n, type: "ordinal") ->\n    [two] { $n }nd\n   *[other] { $n }th\n}';
+
+    expect(extractSelectors(number)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other' }]);
+    expect(extractSelectors(ordinal)).toEqual([{ param: 'n', kind: 'plural', branches: ['two', 'other'], fallback: 'other' }]);
+    expect(render(ordinal, { n: 2 })).toBe('2th');
+    expect(extractSelectorsFactory({ functions: { NUMBER: () => new FluentNumber(0) } })(number)).toEqual([]);
+  });
+
+  it('reports no selector on a term, a literal or another function', () => {
+    expect(extractSelectors(message(initLocale, 'common.gendered'))).toEqual([]);
+    expect(extractSelectors('{ DATETIME($d) ->\n   *[other] x\n}')).toEqual([]);
+    expect(extractSelectors('{ NUMBER(1) ->\n    [one] one\n   *[other] other\n}')).toEqual([]);
+    expect(extractSelectors('{ "a" ->\n    [a] a\n   *[other] other\n}')).toEqual([]);
+  });
+
+  it('carries the branches of the selectors it reports a selector under, as listed', () => {
+    const nested = '{ $a ->\n    [one] { $b ->\n        [x] x\n       *[y] y\n    }\n   *[other] { -t.attr ->\n        [p] { $c ->\n            [1] one\n           *[other] more\n        }\n       *[q] q\n    }\n}';
+
+    expect(extractSelectors(nested)).toEqual([
+      { param: 'a', kind: 'plural', branches: ['one', 'other'], fallback: 'other' },
+      { param: 'b', kind: 'select', branches: ['x', 'y'], fallback: 'y', when: [{ param: 'a', branch: 'one' }] },
+      { param: 'c', kind: 'plural', branches: ['1', 'other'], fallback: 'other', when: [{ param: 'a', branch: 'other' }] },
+    ]);
+  });
+
+  it('reports a selector inside a call argument, a selector or a term argument, under the branches around the call', () => {
+    const argument = '{ $a ->\n    [x] { FOO({ $n ->\n        [one] one\n       *[other] many\n    }) }\n   *[y] y\n}';
+    const selector = '{ NUMBER({ $g ->\n    [a] 1\n   *[b] 2\n}) ->\n    [one] I\n   *[other] O\n}';
+    const term = '{ -t({ $n ->\n    [one] one\n   *[other] many\n}) }';
+    const custom = parser({ onReport: null, useIsolating: false, functions: { FOO: ([value]) => `<${String(value)}>` } });
+
+    expect(custom.parse(argument, [{ a: 'x', n: 1 }], initLocale, 'key')).toBe('<one>');
+    expect(extractSelectors(argument)).toEqual([
+      { param: 'a', kind: 'select', branches: ['x', 'y'], fallback: 'y' },
+      { param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other', when: [{ param: 'a', branch: 'x' }] },
+    ]);
+    expect(extractSelectors(selector)).toEqual([{ param: 'g', kind: 'select', branches: ['a', 'b'], fallback: 'b' }]);
+    expect(extractSelectors(term)).toEqual([{ param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other' }]);
+  });
+
+  it('reports no select without variants, which fails only where it renders, and keeps the rest of the message', () => {
+    const inside = '{ $a ->\n    [x] ok\n   *[o] { $n -> }\n}';
+    const reports: string[] = [];
+    const { parse } = parser({ onReport: ({ code }) => reports.push(code) });
+
+    ['{ $n ->\n}', 'Hi { $n ->\n }!', '{ NUMBER($n) -> }', '{ -term.attr -> }'].forEach((select) => {
+      expect(extractSelectors(select)).toEqual([]);
+    });
+
+    expect(extractSelectors(inside)).toEqual([{ param: 'a', kind: 'select', branches: ['x', 'o'], fallback: 'o' }]);
+    expect(parse(inside, [{ a: 'x' }], initLocale, 'key')).toBe('ok');
+    expect(reports).toEqual([]);
+    expect(parse(inside, [{ a: 'z', n: 1 }], initLocale, 'key')).toBe(inside);
+    expect(reports).toEqual(['failed-message']);
+    expect(extractSelectors('{ FOO({ $n ->\n    [one] 1\n   *[other] 2\n }) -> }')).toEqual([
+      { param: 'n', kind: 'plural', branches: ['one', 'other'], fallback: 'other' },
+    ]);
+  });
+
+  it('reports nothing for a message it cannot compile whole, nor for a leaf that is no text', () => {
+    expect(extractSelectors('{ $n ->\n    [one] one\n')).toEqual([]);
+    expect(extractSelectors(42)).toEqual([]);
+    expect(extractSelectors('Hello')).toEqual([]);
+  });
+
+  it('takes the diagnostic context the contract declares, and reads the message without it', () => {
+    const plural = message(initLocale, 'common.plural');
+
+    expect(extractSelectors(plural, { key: 'common.plural', locale: initLocale })).toEqual(extractSelectors(plural));
   });
 });

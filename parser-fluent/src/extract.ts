@@ -30,6 +30,23 @@ type Place = { when: readonly Branch[]; conditional: boolean };
 const OUTRIGHT: Place = { when: [], conditional: false };
 
 /**
+ * The pattern of a message. A catalogue leaf is arbitrary data; only text is a
+ * message, and only text the parser compiles whole.
+ */
+const patternOf = (message: unknown): Pattern | undefined => {
+  if (typeof message !== 'string') return undefined;
+
+  try {
+    return compile(message);
+  } catch {
+    return undefined;
+  }
+};
+
+/** Whether the options replace the builtin `NUMBER`, as `parser()` lets a function of `functions` do. */
+const replacesNumber = (options: Parser.ExtractOptions | undefined): boolean => Object.prototype.hasOwnProperty.call(options?.functions ?? {}, 'NUMBER');
+
+/**
  * Builds the extractor base's build-time contract describes, from the same
  * options `parser()` takes. Only `functions` changes what a message names: a
  * function of that bag named `NUMBER` replaces the builtin, whose keys are
@@ -46,20 +63,12 @@ const OUTRIGHT: Place = { when: [], conditional: false };
  * of its first mention, one per selector reading a parameter.
  */
 export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
-  const builtinNumber = !Object.prototype.hasOwnProperty.call(options?.functions ?? {}, 'NUMBER');
+  const builtinNumber = !replacesNumber(options);
 
   return (message) => {
-    // A catalogue leaf is arbitrary data; only text can name parameters, and
-    // only text the parser compiles whole.
-    if (typeof message !== 'string') return [];
+    const pattern = patternOf(message);
 
-    let pattern: Pattern;
-
-    try {
-      pattern = compile(message);
-    } catch {
-      return [];
-    }
+    if (pattern === undefined) return [];
 
     const order: string[] = [];
     const found = new Map<string, BaseParser.ParamSpec>();
@@ -189,4 +198,118 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
 
     return order.map((name) => found.get(name)!);
   };
+};
+
+/**
+ * Builds the selector extractor base's build-time contract describes, from
+ * the options `extractParamsFactory()` takes, reading the same pattern.
+ *
+ * Every select expression on a variable is reported where it stands - in a
+ * placeable, a call's positional argument or another select's selector - in
+ * the order the message states them, with its variant keys by their value - a
+ * number key as `String()` spells it - and the key of its default variant,
+ * `*[…]`, as the fallback. Fluent selects by the
+ * value it is handed: a number by its plural category or exactly, a string
+ * exactly. So a selector on a variable reads as `'plural'` when a key is a
+ * number or a plural category but `other`, and as `'select'` otherwise, and
+ * one through the builtin `NUMBER`, its first argument the variable, reads as
+ * `'plural'`. A selector on a term,
+ * a literal or another function is not reported, and a selector under it
+ * carries no branch of it in `when`; a select without variants, which the
+ * runtime compiles but cannot format, is not reported either.
+ */
+export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options) => {
+  const builtinNumber = !replacesNumber(options);
+
+  // The parameter a selector selects by, and how, where this extractor can
+  // name both.
+  const selection = ({ selector, variants }: Extract<Expression, { type: 'select' }>): Pick<BaseParser.Selector, 'param' | 'kind'> | undefined => {
+    if (selector.type === 'var') {
+      const numeric = variants.some(({ key }) => key.type === 'num' || PLURAL.has(key.value));
+
+      return { param: selector.name, kind: numeric ? 'plural' : 'select' };
+    }
+
+    if (selector.type !== 'func' || !builtinNumber || selector.name !== 'NUMBER') return undefined;
+
+    // `NUMBER` takes no `type` from a message: only a `FluentNumber` the app
+    // hands in selects by ordinal category.
+    const [first] = selector.args;
+
+    return first?.type === 'var' ? { param: first.name, kind: 'plural' } : undefined;
+  };
+
+  const extractSelectors = (message: BaseParser.Value) => {
+    const pattern = patternOf(message);
+
+    if (pattern === undefined) return [];
+
+    const selectors: BaseParser.Selector[] = [];
+    // What is left to read, the next item last: a pattern, or an expression
+    // whose arguments, selector and variants may hold a select of their own,
+    // as `extractParamsFactory()` reads them.
+    // A variant waits with the `when` it stands under and its own branch, so
+    // only the variants being read hold a list of their own.
+    const pending: ({ pattern: Pattern; when: readonly Branch[]; branch?: Branch } | { expression: Expression; when: readonly Branch[] })[] = [{ pattern, when: [] }];
+
+    for (let item = pending.pop(); item; item = pending.pop()) {
+      if ('pattern' in item) {
+        const { pattern: value, branch } = item;
+
+        if (typeof value !== 'string' && value !== null) {
+          const when = branch ? [...item.when, branch] : item.when;
+
+          for (let index = value.length - 1; index >= 0; index -= 1) {
+            const element = value[index];
+
+            if (typeof element !== 'string') pending.push({ expression: element, when });
+          }
+        }
+
+        continue;
+      }
+
+      const { expression, when } = item;
+
+      if (expression.type === 'func' || expression.type === 'term') {
+        // A named argument is a literal.
+        for (let index = expression.args.length - 1; index >= 0; index -= 1) {
+          const arg = expression.args[index];
+
+          if (arg.type !== 'narg') pending.push({ expression: arg, when });
+        }
+
+        continue;
+      }
+
+      if (expression.type !== 'select') continue;
+
+      // The types promise variants, but a select written without any compiles
+      // to one without the list: it fails once it renders, and selects by
+      // nothing.
+      const { selector, variants = [], star } = expression;
+      const selected = variants.length > 0 ? selection(expression) : undefined;
+      const keys = variants.map(({ key }) => String(key.value));
+
+      if (selected !== undefined) {
+        selectors.push({
+          ...selected,
+          branches: [...new Set(keys)],
+          fallback: keys[star],
+          ...(when.length > 0 ? { when } : {}),
+        });
+      }
+
+      for (let index = variants.length - 1; index >= 0; index -= 1) {
+        pending.push({ pattern: variants[index].value, when, ...(selected ? { branch: { param: selected.param, branch: keys[index] } } : {}) });
+      }
+
+      // The selector is resolved whichever variant renders.
+      pending.push({ expression: selector, when });
+    }
+
+    return selectors;
+  };
+
+  return Object.assign(extractSelectors, { kinds: Object.freeze(['plural', 'select'] as const) });
 };

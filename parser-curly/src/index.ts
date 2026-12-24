@@ -11,7 +11,7 @@ export type { Parser as FormatParser } from '@curly-message/parser';
 // The build-time half of the contract is a named export of this entry rather
 // than a subpath of its own: the package is ESM and declares
 // `sideEffects: false`, so a bundle that never reaches it drops it.
-export { extractParamsFactory } from './extract';
+export { extractParamsFactory, extractSelectorsFactory } from './extract';
 
 // `cst` describes a message rather than resolving one, so it is a named export
 // for the same reason, and it is the format's own describer: what an editor

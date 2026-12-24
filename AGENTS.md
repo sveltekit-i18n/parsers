@@ -57,13 +57,15 @@ Official message parsers for the
   of what a parser costs is its dependency, so a change of the lockfile is a
   change measured, and the report names the versions on each side. A
   package's `bench/subject.mjs` holds one message per kind in its own format
-  and what each must render and report as parameters; a label that renders
+  and what each must render and report as parameters and, where the package
+  ships `extractSelectorsFactory`, as selections; a label that renders
   anything else fails the project before it is timed, since a parser that
   fails soft is fastest on a message it cannot read. The sizes are browser
   bundles of `dist/`, the dependencies included, and a bundle of `parser()`
   alone must come out byte for byte as it does with `src/extract.ts` emptied,
   the source modules kept as side effects since the build flattens them into
-  one, which keeps `extractParamsFactory` out of an app that never imports it.
+  one, which keeps `extractParamsFactory` and `extractSelectorsFactory` out
+  of an app that never imports them.
   `bench-parser-<package>.yml` runs it on every pull request that changes the
   package's source, build config, manifest, lockfile or `bench/`, or the
   shared `bench/`, through the reusable `bench.yml`, and posts the table
@@ -155,12 +157,11 @@ Official message parsers for the
   `extension-stores` and `sveltekit-i18n` — as
   [lib#214](https://github.com/sveltekit-i18n/lib/issues/214) set out. Each
   package moves on its own from there, so read a version off npm rather than
-  off this file. A parser's peer range on the core is `^3.0.0` widened by the
-  core's `3.1.0-next` line (`^3.0.0 || ^3.1.0-next.0`), so that line installs
-  underneath one; a prerelease of another version does not, and each later
-  prerelease line needs a widening of its own. The widening stays once its
-  version is stable: narrowing it would fail an app still on one of its
-  prereleases.
+  off this file. The peer range on the core is `^3.7.0` in every parser but
+  `parser-i18next`: their declarations name the types of the selector contract
+  that core adds. `parser-i18next` reads nothing of it and keeps
+  `^3.0.0 || ^3.1.0-next.0`, which admits the `3.1.0-next` line; a prerelease
+  of another version it does not, and it is not narrowed for the bump alone.
 - **A `parser-curly` release means a `sveltekit-i18n` release**, which pins
   it exactly: plan them as one release (base's §4, *Releases*), this package
   first. A parser is published after `base` and before the extensions, whose

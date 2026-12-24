@@ -12,7 +12,7 @@ ICU message format parser for [@sveltekit-i18n/base](https://github.com/svelteki
 - 🔢 **Number formatting** – Locale-aware number display
 - 📅 **Date/time formatting** – Full internationalization support
 - 🔧 **Flexible** – Rich formatting options
-- 🧩 **Build-time extraction** – Read a catalogue for the parameters its messages name
+- 🧩 **Build-time extraction** – Read a catalogue for the parameters its messages name and the branches its selectors state
 - 📝 **TypeScript** – Full type support
 
 ## Installation
@@ -25,7 +25,7 @@ npm install @sveltekit-i18n/parser-icu
 
 **Note:** This parser has an external dependency, `intl-messageformat`, which is installed automatically.
 
-**Requirements:** Node.js 22, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only, expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) v3 as a peer dependency, and builds on `intl-messageformat` v13. The examples use base 3.1: its loader spelling - `namespace`, and one descriptor listing several locales - and its `@sveltekit-i18n/base/kit` subpath. On base 3.0 write `key` and one descriptor per locale, whose loader names its own file, since 3.0 passes it no `namespace`: `{ locale: 'en', key: 'common', loader: async () => (await import('./en/common.json')).default }`.
+**Requirements:** Node.js 22, Bun 1.2 or Deno 2, or newer. Version 3 is ESM-only, expects [`@sveltekit-i18n/base`](https://github.com/sveltekit-i18n/base) 3.7 or newer as a peer dependency, whose selector types its declarations name, and builds on `intl-messageformat` v13.
 
 ## Usage
 
@@ -388,7 +388,7 @@ extractParams('You have {count, plural, =0 {no photos} other {# photos}}.');
 // -> [{ name: 'count', kind: 'number', values: ['0'], optional: false }]
 ```
 
-Each parameter is reported once, in the order the message first names it, and says what every placeholder naming it says together. `name` is the payload key, arbitrary text rather than an identifier, so whatever writes it down quotes it. `kind` is what the placeholder's format narrows the value to:
+Each parameter is reported once, in the order the message first names it - but for the options of a `select`, a `plural` or a `selectordinal` under an integer key (`0`, `12`), which are read before its others, in ascending order - and says what every placeholder naming it says together. `name` is the payload key, arbitrary text rather than an identifier, so whatever writes it down quotes it. `kind` is what the placeholder's format narrows the value to:
 
 | Placeholder | `kind` |
 | --- | --- |
@@ -409,7 +409,7 @@ Build the extractor from the same options `parser()` is built from: an option th
 
 Only the text of a message is scanned. A translation leaf that is not text names no parameters rather than throwing, and neither does a message this parser cannot compile.
 
-This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so on base 3.1 there is nothing to wire ([an older core](https://github.com/sveltekit-i18n/typegen#3-nothing-to-wire-on-a-31-core) takes a cast). It is told which package the extractor comes from and the options the parser is built with:
+This is what types `t` and `l` by key and payload: [`@sveltekit-i18n/typegen`](https://github.com/sveltekit-i18n/typegen), a Vite plugin, runs the config the module it is pointed at exports as `config`, reads every message through the extractor and writes the schema, which it registers for every config that states no [`schema`](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#schema) of its own, so there is nothing to wire. It is told which package the extractor comes from and the options the parser is built with:
 
 ```javascript
 // vite.config.js
@@ -420,6 +420,23 @@ typegen({
 ```
 
 The plugin hands `options` to the factory as JSON, so only data reaches the extractor: `formatters` cannot be passed, and it changes nothing extraction reports.
+
+## Extracting Selectors
+
+`extractSelectorsFactory` is the other build-time export, the optional [selector extraction](https://github.com/sveltekit-i18n/base/blob/master/docs/README.md#message-selector-extraction) of the base parser contract: it reports each `plural`, `selectordinal` and `select` a message states, so a catalogue checker can tell whether a locale's message has every branch that locale needs - a Czech `plural` with only `one` and `other` has no branch of its own for `few`. Like `extractParamsFactory`, it is a named export a bundle that never reaches it drops, and it takes the same options.
+
+```typescript
+import { extractSelectorsFactory } from '@sveltekit-i18n/parser-icu';
+
+const extractSelectors = extractSelectorsFactory();
+
+extractSelectors.kinds; // ['plural', 'ordinal', 'select']
+
+extractSelectors('{count, plural, =0 {no photos} one {# photo} other {# photos}}');
+// -> [{ param: 'count', kind: 'plural', branches: ['=0', 'one', 'other'], fallback: 'other' }]
+```
+
+Each selector is reported where it stands, in the order the message states them, with its option keys by their value - the integer keys (`0`, `12`), and what stands under them, before its others, in ascending order - an exact match in ICU's own spelling, such as `=0`, beside the categories - and `other` as the `fallback` where the message states it, the branch every value no other branch takes renders through; a message the options let leave `other` out (`requiresOtherClause: false`) has no `fallback`. `selectordinal` is `'ordinal'`. A selector inside a branch of another carries `when`, the enclosing branches outermost first. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
 
 ## Examples
 

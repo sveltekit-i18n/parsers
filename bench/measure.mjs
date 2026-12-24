@@ -27,6 +27,8 @@ import { gzipSync } from 'node:zlib';
  * @property {unknown[]} params The rest parameters `t()` hands `parse`.
  * @property {(n: number) => unknown} output What `parse` returns for `message(n)`.
  * @property {string[]} names The parameters `extractParams` reports.
+ * @property {unknown[]} [selectors] What `extractSelectors` reports, for a
+ *   parser that ships `extractSelectorsFactory`.
  *
  * What a package measures, in `bench/subject.mjs`.
  * @typedef {object} Subject
@@ -42,8 +44,9 @@ import { gzipSync } from 'node:zlib';
  * @property {number} [filled] How many distinct messages of any one label take
  *   the parser past its limit, `cached` by default: a parser that counts what
  *   it keeps in bytes keeps more of a short message.
- * @property {string} [absent] Why a label the other packages measure is not
- *   among `labels`, as a sentence: the note under a table of every parser.
+ * @property {string} [absent] Why a label or an extractor the other packages
+ *   measure is not among this one's, as a sentence: the note under a table of
+ *   every parser.
  */
 
 const { values: args } = parseArgs({
@@ -149,9 +152,13 @@ if (args.project === 'sizes') {
     return output.text;
   };
 
+  // A parser without a selector extractor has no bundle of one.
+  const selectors = typeof (await import(pathToFileURL(join(tree, 'dist/index.js')).href)).extractSelectorsFactory === 'function';
+
   for (const [name, contents] of [
     ['parser()', "import parser from './dist/index.js'; export default parser;"],
     ['parser() and extractParamsFactory', "import parser, { extractParamsFactory } from './dist/index.js'; export { parser, extractParamsFactory };"],
+    ...(selectors ? [['parser() and extractSelectorsFactory', "import parser, { extractSelectorsFactory } from './dist/index.js'; export { parser, extractSelectorsFactory };"]] : []),
   ]) {
     const text = await bundle(contents);
 
@@ -184,9 +191,9 @@ if (args.project === 'sizes') {
   if (await shaken([]) !== await shaken([{
     name: 'no-extractor',
     setup: (build) => {
-      build.onLoad({ filter: /[\\/]src[\\/]extract\.ts$/ }, () => ({ contents: 'export const extractParamsFactory = undefined;', loader: 'ts' }));
+      build.onLoad({ filter: /[\\/]src[\\/]extract\.ts$/ }, () => ({ contents: 'export const extractParamsFactory = undefined; export const extractSelectorsFactory = undefined;', loader: 'ts' }));
     },
-  }])) throw new Error('A bundle that imports only parser() ships part of the extractor: extractParamsFactory is not shaken out.');
+  }])) throw new Error('A bundle that imports only parser() ships part of an extractor: extractParamsFactory or extractSelectorsFactory is not shaken out.');
 } else {
   const module = await import(pathToFileURL(join(tree, 'dist/index.js')).href);
   /** @type {(options: Record<string, unknown>) => { parse: (value: unknown, params: unknown[], locale: string, key: string) => unknown }} */
@@ -197,6 +204,8 @@ if (args.project === 'sizes') {
   const options = { ...subject.options, onReport: () => { reports += 1; } };
   const build = () => factory(options);
   const extract = extractParamsFactory(subject.options);
+  /** @type {((message: string) => unknown) | undefined} */
+  const extractSelectors = module.extractSelectorsFactory?.(subject.options);
   const parses = subject.parses ?? 1;
 
   // A parser fails soft: a message it cannot render comes back raw and is
@@ -204,12 +213,16 @@ if (args.project === 'sizes') {
   // is measured, first parse and repeated one alike, and a broken one fails
   // the project rather than read as fast; whatever the measured rows report
   // fails it after them.
-  for (const [label, { message, params, output, names }] of Object.entries(subject.labels)) {
+  for (const [label, { message, params, output, names, selectors }] of Object.entries(subject.labels)) {
     const parser = build();
 
     check(`parse, ${label}`, output(1), parser.parse(message(1), params, LOCALE, KEY));
     check(`parse again, ${label}`, output(1), parser.parse(message(1), params, LOCALE, KEY));
     check(`extractParams, ${label}`, [...names].sort(), extract(message(1)).map(({ name }) => name).sort());
+    if (extractSelectors) {
+      if (!selectors) throw new Error(`The subject's ${label} label states no selectors, which this parser's extractSelectorsFactory reports.`);
+      check(`extractSelectors, ${label}`, selectors, extractSelectors(message(1)));
+    }
   }
 
   check('reports of the checked parses', 0, reports);
@@ -352,6 +365,16 @@ if (args.project === 'sizes') {
       const catalogue = messages(10_000, (i) => labels[i % labels.length].message(i));
 
       record(`extractParams over a catalogue of ${n(catalogue.length)} messages`, 'time', 'ms', time(() => catalogue.forEach((message) => extract(message)), { samples: 5 }));
+
+      // Last, since a tree without `extractSelectorsFactory` has none of these
+      // rows: every row both trees have then runs after the same ones.
+      if (!extractSelectors) return;
+      for (const [label, { message }] of Object.entries(subject.labels)) {
+        const same = message(0);
+
+        record(`extractSelectors, ${label}`, 'time', 'µs', micro(() => extractSelectors(same)));
+      }
+      record(`extractSelectors over a catalogue of ${n(catalogue.length)} messages`, 'time', 'ms', time(() => catalogue.forEach((message) => extractSelectors(message)), { samples: 5 }));
     };
 
     catalogueRow();
