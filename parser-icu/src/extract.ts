@@ -77,41 +77,6 @@ const mergeKinds = (current: Kinds, next: BaseParser.ParamKind): Kinds => {
 type Branch = { param: string; branch: string };
 
 /**
- * Visits every element in the order the message states them, each with the
- * branches it stands under, outermost first. A tag selects nothing, so its
- * children stand under the branches it does.
- */
-const walk = (elements: readonly MessageFormatElement[], visit: (element: MessageFormatElement, when: readonly Branch[]) => void) => {
-  const frames: { nodes: readonly MessageFormatElement[]; next: number; when: readonly Branch[] }[] = [{ nodes: elements, next: 0, when: [] }];
-
-  for (let frame = frames.at(-1); frame; frame = frames.at(-1)) {
-    if (frame.next === frame.nodes.length) {
-      frames.pop();
-      continue;
-    }
-
-    const node = frame.nodes[frame.next];
-    const { when } = frame;
-
-    frame.next += 1;
-    visit(node, when);
-
-    if (node.type === TYPE.tag) {
-      frames.push({ nodes: node.children, next: 0, when });
-    } else if (node.type === TYPE.select || node.type === TYPE.plural) {
-      const options = Object.entries(node.options);
-
-      // Pushed last to first, so the first branch is read first.
-      for (let option = options.length - 1; option >= 0; option -= 1) {
-        const [branch, { value }] = options[option];
-
-        frames.push({ nodes: value, next: 0, when: [...when, { param: node.value, branch }] });
-      }
-    }
-  }
-};
-
-/**
  * The AST of a message, read with the parser `intl-messageformat` compiles
  * with, however many copies an install holds. `getAst()` reads the same AST at
  * the cost of an instance, and the locale it resolves, per message. A
@@ -190,7 +155,26 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => (m
     });
   };
 
-  walk(elements, record);
+  const walk = (nodes: readonly MessageFormatElement[], when: readonly Branch[]) => {
+    nodes.forEach((node) => {
+      record(node, when);
+
+      if (node.type === TYPE.tag) {
+        // A tag selects nothing, so its children are not under a branch.
+        walk(node.children, when);
+
+        return;
+      }
+
+      if (node.type === TYPE.select || node.type === TYPE.plural) {
+        Object.entries(node.options).forEach(([branch, option]) => {
+          walk(option.value, [...when, { param: node.value, branch }]);
+        });
+      }
+    });
+  };
+
+  walk(elements, []);
 
   return order.map((name) => found.get(name)!);
 };
@@ -211,22 +195,46 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
     if (elements === undefined) return [];
 
     const selectors: BaseParser.Selector[] = [];
+    const frames: { nodes: readonly MessageFormatElement[]; next: number; when: readonly Branch[] }[] = [{ nodes: elements, next: 0, when: [] }];
 
-    walk(elements, (element, when) => {
-      if (element.type !== TYPE.select && element.type !== TYPE.plural) return;
+    for (let frame = frames.at(-1); frame; frame = frames.at(-1)) {
+      if (frame.next === frame.nodes.length) {
+        frames.pop();
+        continue;
+      }
 
-      const branches = Object.keys(element.options);
-      const kind = element.type === TYPE.select ? 'select' : element.pluralType === 'ordinal' ? 'ordinal' : 'plural';
+      const node = frame.nodes[frame.next];
+      const { when } = frame;
+
+      frame.next += 1;
+
+      if (node.type === TYPE.tag) {
+        frames.push({ nodes: node.children, next: 0, when });
+        continue;
+      }
+
+      if (node.type !== TYPE.select && node.type !== TYPE.plural) continue;
+
+      const stated = Object.entries(node.options);
+      const branches = stated.map(([branch]) => branch);
+      const kind = node.type === TYPE.select ? 'select' : node.pluralType === 'ordinal' ? 'ordinal' : 'plural';
 
       selectors.push({
-        param: element.value,
+        param: node.value,
         kind,
         branches,
         // `requiresOtherClause: false` lets a message leave it out.
         ...(branches.includes('other') ? { fallback: 'other' } : {}),
         ...(when.length > 0 ? { when } : {}),
       });
-    });
+
+      // Pushed last to first, so the first branch is read first.
+      for (let option = stated.length - 1; option >= 0; option -= 1) {
+        const [branch, { value }] = stated[option];
+
+        frames.push({ nodes: value, next: 0, when: [...when, { param: node.value, branch }] });
+      }
+    }
 
     return selectors;
   };
