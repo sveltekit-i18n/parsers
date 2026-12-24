@@ -209,7 +209,8 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
  * value it is handed: a number by its plural category or exactly, a string
  * exactly. So a selector on a variable reads as `'plural'` when a key is a
  * number or a plural category but `other`, and as `'select'` otherwise, and
- * one through the builtin `NUMBER` reads as `'plural'`. A selector on a term,
+ * one through the builtin `NUMBER`, its first argument the variable, reads as
+ * `'plural'`. A selector on a term,
  * a literal or another function is not reported, and a selector under it
  * carries no branch of it in `when`.
  */
@@ -243,15 +244,17 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
     // What is left to read, the next item last: a pattern, or an expression
     // whose arguments, selector and variants may hold a select of their own,
     // as `extractParamsFactory()` reads them.
-    const pending: ({ pattern: Pattern; when: readonly Branch[] } | { expression: Expression; when: readonly Branch[] })[] = [{ pattern, when: [] }];
+    // A variant waits with the `when` it stands under and its own branch, so
+    // only the variants being read hold a list of their own.
+    const pending: ({ pattern: Pattern; when: readonly Branch[]; branch?: Branch } | { expression: Expression; when: readonly Branch[] })[] = [{ pattern, when: [] }];
 
     for (let item = pending.pop(); item; item = pending.pop()) {
-      const { when } = item;
-
       if ('pattern' in item) {
-        const { pattern: value } = item;
+        const { pattern: value, branch } = item;
 
         if (typeof value !== 'string' && value !== null) {
+          const when = branch ? [...item.when, branch] : item.when;
+
           for (let index = value.length - 1; index >= 0; index -= 1) {
             const element = value[index];
 
@@ -262,7 +265,7 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
         continue;
       }
 
-      const { expression } = item;
+      const { expression, when } = item;
 
       if (expression.type === 'func' || expression.type === 'term') {
         // A named argument is a literal.
@@ -291,7 +294,7 @@ export const extractSelectorsFactory: Parser.ExtractSelectorsFactory = (options)
       }
 
       for (let index = variants.length - 1; index >= 0; index -= 1) {
-        pending.push({ pattern: variants[index].value, when: selected === undefined ? when : [...when, { param: selected.param, branch: keys[index] }] });
+        pending.push({ pattern: variants[index].value, when, ...(selected ? { branch: { param: selected.param, branch: keys[index] } } : {}) });
       }
 
       // The selector is resolved whichever variant renders.
