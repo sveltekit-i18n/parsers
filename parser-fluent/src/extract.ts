@@ -104,8 +104,10 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
       });
     };
 
+    // A variant waits with the place its select stands in and its own branch,
+    // so only the variants being read hold a list of their own.
     const pending: (
-      | { pattern: Pattern; place: Place }
+      | { pattern: Pattern; place: Place; branch?: Branch }
       | { expression: Expression; place: Place }
       | { name: string; values: readonly string[]; place: Place }
     )[] = [{ pattern, place: OUTRIGHT }];
@@ -130,13 +132,15 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
       }
 
       if ('pattern' in item) {
-        const { pattern: value } = item;
+        const { pattern: value, branch } = item;
 
         if (typeof value !== 'string' && value !== null) {
+          const inside = branch ? { ...place, when: [...place.when, branch] } : place;
+
           for (let index = value.length - 1; index >= 0; index -= 1) {
             const element = value[index];
 
-            if (typeof element !== 'string') pending.push({ expression: element, place });
+            if (typeof element !== 'string') pending.push({ expression: element, place: inside });
           }
         }
 
@@ -176,13 +180,16 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
       const number = selector.type === 'func' && builtinNumber && selector.name === 'NUMBER' && arg?.type === 'var' ? arg.name : undefined;
       const param = selector.type === 'var' ? selector.name : number;
 
+      const variantPlace: Place = { ...place, conditional: true };
+
       for (let index = variants.length - 1; index >= 0; index -= 1) {
         const { key, value } = variants[index];
         const branch = index === star ? '*' : String(key.value);
 
         pending.push({
           pattern: value,
-          place: { when: param === undefined ? place.when : [...place.when, { param, branch }], conditional: true },
+          place: variantPlace,
+          ...(param === undefined ? {} : { branch: { param, branch } }),
         });
       }
 
