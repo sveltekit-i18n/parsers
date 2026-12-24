@@ -51,6 +51,22 @@ describe('extractParamsFactory', () => {
     expect(extractParamsFactory(options)(tagged)).toEqual([{ name: 'name', kind: 'unknown', optional: false }]);
   });
 
+  it("takes the options object the parser beside it takes, its formatters typed with the host's Intl options", () => {
+    const options = {
+      onReport: null,
+      ignoreTag: true,
+      formatters: {
+        getNumberFormat: (locales?: string | string[], format?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locales, format),
+        getDateTimeFormat: (locales?: string | string[], format?: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locales, format),
+        getPluralRules: (locales?: string | string[], format?: Intl.PluralRulesOptions) => new Intl.PluralRules(locales, format),
+      },
+    };
+
+    expect(parser(options).parse('<b>{n, number}</b>', [{ n: 1234.5 }], initLocale, 'key')).toBe('<b>1,234.5</b>');
+    expect(extractParamsFactory(options)('<b>{n, number}</b>').map(({ name }) => name)).toEqual(['n']);
+    expect(extractSelectorsFactory(options)('<b>{n, plural, other {#}}</b>').map(({ param }) => param)).toEqual(['n']);
+  });
+
   it('reports a parameter only some branches use as optional, under the branches it sits in', () => {
     expect(extractParams('{count, plural, one {{name} has one} other {{name} has #}}')).toEqual([
       { name: 'count', kind: 'number', optional: false },

@@ -388,7 +388,7 @@ extractParams('You have {count, plural, =0 {no photos} other {# photos}}.');
 // -> [{ name: 'count', kind: 'number', values: ['0'], optional: false }]
 ```
 
-Each parameter is reported once, in the order the message first names it, and says what every placeholder naming it says together. `name` is the payload key, arbitrary text rather than an identifier, so whatever writes it down quotes it. `kind` is what the placeholder's format narrows the value to:
+Each parameter is reported once, in the order the message first names it - but for the options of a `select` under an integer key (`0`, `12`), which are read before its others, in ascending order - and says what every placeholder naming it says together. `name` is the payload key, arbitrary text rather than an identifier, so whatever writes it down quotes it. `kind` is what the placeholder's format narrows the value to:
 
 | Placeholder | `kind` |
 | --- | --- |
@@ -436,7 +436,7 @@ extractSelectors('{count, plural, =0 {no photos} one {# photo} other {# photos}}
 // -> [{ param: 'count', kind: 'plural', branches: ['=0', 'one', 'other'], fallback: 'other' }]
 ```
 
-Each selector is reported where it stands, in the order the message states them, with its option keys by their value - an exact match in ICU's own spelling, such as `=0`, beside the categories - and `other` as the `fallback` where the message states it, the branch every value no other branch takes renders through; a message the options let leave `other` out (`requiresOtherClause: false`) has no `fallback`. `selectordinal` is `'ordinal'`. A selector inside a branch of another carries `when`, the enclosing branches outermost first. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
+Each selector is reported where it stands, in the order the message states them, with its option keys by their value - a `select`'s integer keys, and what stands under them, before its others, in ascending order - an exact match in ICU's own spelling, such as `=0`, beside the categories - and `other` as the `fallback` where the message states it, the branch every value no other branch takes renders through; a message the options let leave `other` out (`requiresOtherClause: false`) has no `fallback`. `selectordinal` is `'ordinal'`. A selector inside a branch of another carries `when`, the enclosing branches outermost first. A leaf that is not text, and a message this parser cannot compile, yield no selectors.
 
 ## Examples
 

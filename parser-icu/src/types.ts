@@ -59,9 +59,10 @@ export namespace Parser {
    * takes, so an extractor is built the way the app builds its parser -
    * `ignoreTag` turns `<b>x</b>` into literal text and the callback the payload
    * carried for it is gone. Extraction formats, caches and reports nothing, so
-   * none of `formatters`, `cacheLimit` and `onReport` belongs here.
+   * `formatters` changes nothing here, and `cacheLimit` and `onReport` are not
+   * among them.
    */
-  export type ExtractOptions = IntlMessageFormatOptions;
+  export type ExtractOptions = Omit<Options, 'onReport' | 'cacheLimit'>;
 
   /**
    * Reports the parameters a message names. The build-time half of the parser
