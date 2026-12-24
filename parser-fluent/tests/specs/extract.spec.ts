@@ -143,6 +143,21 @@ describe('extractParamsFactory', () => {
     expect(extractParams(undefined)).toEqual([]);
   });
 
+  // `@fluent/bundle` compiles a select without variants, and throws once it
+  // formats it.
+  it('reads a select without variants, which fails only where it renders', () => {
+    const inside = '{ $a ->\n    [x] ok\n   *[o] { $n -> }\n}';
+
+    ['{ $n ->\n}', 'Hi { $n ->\n }!', '{ NUMBER($n) -> }', '{ -term.attr -> }{ $n }'].forEach((select) => {
+      expect(extractParams(select)).toEqual([{ name: 'n', kind: 'unknown', optional: false }]);
+    });
+
+    expect(extractParams(inside)).toEqual([
+      { name: 'a', kind: 'string', values: ['x'], optional: false },
+      { name: 'n', kind: 'unknown', optional: true, when: [{ param: 'a', branch: '*' }] },
+    ]);
+  });
+
   it('names nothing for plain text', () => {
     expect(extractParams('Hello!')).toEqual([]);
     expect(extractParams('')).toEqual([]);

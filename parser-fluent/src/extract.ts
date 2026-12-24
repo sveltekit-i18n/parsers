@@ -152,7 +152,9 @@ export const extractParamsFactory: Parser.ExtractParamsFactory = (options) => {
 
       if (expression.type !== 'select') continue;
 
-      const { selector, variants, star } = expression;
+      // The types promise variants, but a select written without any compiles
+      // to one without the list.
+      const { selector, variants = [], star } = expression;
       // The parameter a selector reads, as what its keys say of it: a number
       // literal or a plural category is matched against a number only, and
       // another key but `other` against a string, which only then narrows the
