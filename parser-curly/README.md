@@ -337,6 +337,7 @@ const config = {
         return value.length > maxLength ? `${value.slice(0, maxLength)}...` : value;
       },
     },
+    onReport: console.warn,
   }),
 };
 ```
