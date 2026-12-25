@@ -20,7 +20,7 @@
   "scripts": {
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "typecheck:shipped": "tsc -p tests/types/shipped",
+    "typecheck:shipped": "tsc -p tests/types/shipped && tsc -p tests/types/exact",
     "typecheck:declarations": "node tests/types/declarations/emit.mjs",
     "pretest": "npm run build && npm run typecheck && npm run typecheck:shipped && npm run typecheck:declarations",
     "test": "vitest run",
@@ -56,7 +56,7 @@
     "@sveltekit-i18n/base": "^3.7.0"
   },
   "dependencies": {
-    "@curly-message/parser": "^4.2.1"
+    "@curly-message/parser": "^4.2.2"
   },
   "devDependencies": {
     "@curly-message/conformance": "^4.3.0",

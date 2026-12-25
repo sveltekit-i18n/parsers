@@ -148,7 +148,9 @@ Official message parsers for the
   declarations as a consumer's program does (`npm run typecheck:shipped`:
   `tests/types/shipped/`, importing the package by its name through
   `exports`, at `skipLibCheck: false`, a program of its own outside
-  `typecheck` and ESLint), since the type tests compile `src`.
+  `typecheck` and ESLint), since the type tests compile `src`; `parser-curly`
+  compiles them under `exactOptionalPropertyTypes` as well
+  (`tests/types/exact/`).
 - **`1.x` is a frozen snapshot** of the published v1 line. It receives nothing
   unless a critical v1 fix is explicitly requested. `parser-curly` carries none
   of that history: it starts at 3.0.0, and `@sveltekit-i18n/parser-default` on

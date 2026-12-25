@@ -1,0 +1,9 @@
+// The options `parser()` and the extractors share, under the
+// `exactOptionalPropertyTypes` an app may add to `strict`.
+{
+  "extends": "../shipped/tsconfig.json",
+  "compilerOptions": {
+    "exactOptionalPropertyTypes": true
+  },
+  "files": ["./index.ts"]
+}
