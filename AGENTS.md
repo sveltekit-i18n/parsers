@@ -149,7 +149,7 @@ Official message parsers for the
   `tests/types/shipped/`, importing the package by its name through
   `exports`, at `skipLibCheck: false`, a program of its own outside
   `typecheck` and ESLint), since the type tests compile `src`; `parser-curly`
-  compiles them under `exactOptionalPropertyTypes` as well
+  compiles its declarations a second time under `exactOptionalPropertyTypes`
   (`tests/types/exact/`).
 - **`1.x` is a frozen snapshot** of the published v1 line. It receives nothing
   unless a critical v1 fix is explicitly requested. `parser-curly` carries none
