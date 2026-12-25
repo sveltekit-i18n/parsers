@@ -18,3 +18,9 @@ declare const onReport: Parser.OnReport | undefined;
 parser({ onReport });
 extractParamsFactory({ onReport });
 extractSelectorsFactory({ onReport });
+
+declare const onSuspectValue: Parser.OnSuspectValue | undefined;
+
+parser({ onReport: null, onSuspectValue });
+extractParamsFactory({ onSuspectValue });
+extractSelectorsFactory({ onSuspectValue });
