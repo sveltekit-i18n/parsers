@@ -59,9 +59,10 @@ export namespace Parser {
    * naming it says about its value. `onReport` is not required here, and
    * neither it nor `modifierDefaults`, `recognizeWrappers` or `onSuspectValue`
    * reaches anything: extraction formats nothing, reports nothing and reads no
-   * payload.
+   * payload. Its property accepts `undefined` explicitly, as `Options` does,
+   * so an `Options` value passes under `exactOptionalPropertyTypes`.
    */
-  export type ExtractOptions<Key extends string = Modifier.Key, Props = Modifier.DefaultProps> = CurlyParser.Options<Key, Props>;
+  export type ExtractOptions<Key extends string = Modifier.Key, Props = Modifier.DefaultProps> = Omit<CurlyParser.Options<Key, Props>, 'onReport'> & { onReport?: OnReport | null | undefined };
 
   /**
    * Reports the parameters a message names. The build-time half of the parser

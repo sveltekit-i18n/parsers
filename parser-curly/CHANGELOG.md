@@ -1,3 +1,6 @@
+# 3.4.1
+* **`Parser.ExtractOptions` accepts an explicit `undefined` for `onReport`.** Its `onReport` property is optional and carries `undefined`, as `Parser.Options` already does, so options typed as `Parser.Options` pass to `extractParamsFactory()` and `extractSelectorsFactory()` under `exactOptionalPropertyTypes`.
+
 # 3.4.0
 `extractSelectorsFactory`, the optional selector extraction of the base parser contract.
 * **`extractSelectorsFactory` is a named export beside `extractParamsFactory`**, built from the same options: `createSelectorExtractor` of `@curly-message/parser`, handed on. Its extractor reports each `plural` (`'plural'`), `ordinal` (`'ordinal'`) and `eq` selection (`'select'`, a placeholder with options and no modifier included) over a key, where it stands: the key, every option key it writes, unescaped and once (`0` beside `one`), and the enclosing selections' branches as `when`. None carries a `fallback`: `default` also answers an absent value, so it is no catch-all, and it is not listed. A selection past the parser's 8 levels of nesting, or in an option of an `eq`, a `plural` or an `ordinal` that can never render, is not reported, nor is one a custom modifier replaces; every option of a comparison over a key is read. Its `kinds` are `['plural', 'ordinal', 'select']`. A bundle of `parser()` alone carries none of it.

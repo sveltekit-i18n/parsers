@@ -6,9 +6,10 @@
     "moduleResolution": "nodenext",
     "target": "es2022",
     "strict": true,
+    "exactOptionalPropertyTypes": true,
     "skipLibCheck": false,
     "types": [],
     "noEmit": true
   },
-  "files": ["./index.ts"]
+  "files": ["./index.ts", "./exact.ts"]
 }
