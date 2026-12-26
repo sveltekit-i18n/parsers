@@ -56,13 +56,13 @@
     "@sveltekit-i18n/base": "^3.7.0"
   },
   "dependencies": {
-    "@curly-message/parser": "^4.2.2"
+    "@curly-message/parser": "^4.2.3"
   },
   "devDependencies": {
     "@curly-message/conformance": "^4.3.0",
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^6.1.0",
-    "@sveltekit-i18n/base": "^3.7.0",
+    "@sveltekit-i18n/base": "^3.7.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-plugin-import-x": "^4.20.4",
