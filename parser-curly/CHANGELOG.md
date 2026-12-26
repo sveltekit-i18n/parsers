@@ -1,3 +1,8 @@
+# 3.4.2
+Selecting among very many options of one placeholder costs a bounded amount of work per option.
+* **The dependency floor on `@curly-message/parser` moves to 4.2.3**, where comparing a value with the options of one placeholder no longer costs work that can grow with the square of how many options it lists. What a message resolves to, and reports, is unchanged, but for one placeholder listing more than about sixteen million distinct options: on V8 it failed and reported, and it now selects its option. A message that names very many payload keys can still cost that much on Bun ([spec#218](https://github.com/curly-message/spec/issues/218)).
+* The package is tested against `@sveltekit-i18n/base` 3.7.1; the peer range is unchanged.
+
 # 3.4.1
 `extractParamsFactory` and `extractSelectorsFactory` take the options `parser()` takes under `exactOptionalPropertyTypes`.
 * **The dependency floor on `@curly-message/parser` moves to 4.2.2**, whose options admit a stated `undefined` for `onReport` and `onSuspectValue`. An app compiled with `exactOptionalPropertyTypes` that annotates its options as `Parser.Options`, whose `onReport` admits `undefined`, could hand them to `parser()` but not to either extractor: TypeScript refused them with TS2345. `parser()` takes a stated `undefined` for `onSuspectValue` as well now. A type of your own that `Parser.Options`, `Parser.ExtractOptions` or `FormatParser.Options` is assigned to under that compiler option has to admit `undefined` where these do. Nothing changes at runtime. The README's links into the reference implementation name its 4.2.2 tag.
