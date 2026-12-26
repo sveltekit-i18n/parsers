@@ -1,9 +1,9 @@
 # Benchmark
 
-What `npm run bench` measured on `@sveltekit-i18n/parser-curly` 3.4.1, written by the release that published it. A pull request compares its branch with its base in a comment; this file keeps the figures of each release beside its code.
+What `npm run bench` measured on `@sveltekit-i18n/parser-curly` 3.4.2, written by the release that published it. A pull request compares its branch with its base in a comment; this file keeps the figures of each release beside its code.
 
 Node v24.24.0, linux x64; times are medians of 11 processes, each the median of its rounds, and heap held is the median of as many processes again, each giving one reading per row. A spread leaves out a quarter of a row's samples, rounded down, at each end. Sizes include the parser's dependencies. Heap held is the JavaScript heap: what ICU allocates for an `Intl` object is outside it.
-Dependencies: @curly-message/parser 4.2.2.
+Dependencies: @curly-message/parser 4.2.3.
 
 ## Sizes
 
@@ -11,12 +11,12 @@ Bytes of a browser bundle, the dependencies included: the same on every machine.
 
 | Row | Value |
 | --- | ---: |
-| browser bundle of parser(), minified | 23,801 B |
-| browser bundle of parser(), minified and gzipped | 9,397 B |
-| browser bundle of parser() and extractParamsFactory, minified | 25,884 B |
-| browser bundle of parser() and extractParamsFactory, minified and gzipped | 10,198 B |
-| browser bundle of parser() and extractSelectorsFactory, minified | 25,513 B |
-| browser bundle of parser() and extractSelectorsFactory, minified and gzipped | 10,072 B |
+| browser bundle of parser(), minified | 23,967 B |
+| browser bundle of parser(), minified and gzipped | 9,447 B |
+| browser bundle of parser() and extractParamsFactory, minified | 26,050 B |
+| browser bundle of parser() and extractParamsFactory, minified and gzipped | 10,242 B |
+| browser bundle of parser() and extractSelectorsFactory, minified | 25,679 B |
+| browser bundle of parser() and extractSelectorsFactory, minified and gzipped | 10,118 B |
 
 ## Times
 
@@ -24,33 +24,33 @@ Microseconds and milliseconds, of one machine at one time: compare them only wit
 
 | Row | Median | Spread |
 | --- | ---: | --- |
-| parser(options) | 0.192 µs | 0.181 µs to 0.196 µs |
-| parse, plain text, a message parsed for the first time | 0.13 µs | 0.129 µs to 0.134 µs |
-| parse, plain text, the same message again | 0.13 µs | 0.129 µs to 0.132 µs |
-| extractParams, plain text | 0.157 µs | 0.151 µs to 0.27 µs |
-| parse, one placeholder, a message parsed for the first time | 3.25 µs | 3.18 µs to 3.65 µs |
-| parse, one placeholder, the same message again | 0.318 µs | 0.305 µs to 0.328 µs |
-| extractParams, one placeholder | 1.17 µs | 1.14 µs to 1.18 µs |
-| parse, plural, a message parsed for the first time | 3.56 µs | 3.53 µs to 3.62 µs |
-| parse, plural, the same message again | 1.09 µs | 1.08 µs to 1.1 µs |
-| extractParams, plural | 2.32 µs | 2.27 µs to 2.34 µs |
-| parse, select, a message parsed for the first time | 2.65 µs | 2.58 µs to 2.68 µs |
-| parse, select, the same message again | 0.333 µs | 0.327 µs to 0.344 µs |
-| extractParams, select | 2.1 µs | 2.08 µs to 2.12 µs |
-| parse, number, a message parsed for the first time | 2.55 µs | 2.51 µs to 2.63 µs |
-| parse, number, the same message again | 1.26 µs | 1.26 µs to 1.28 µs |
-| extractParams, number | 1.14 µs | 1.11 µs to 1.17 µs |
-| parse, date, a message parsed for the first time | 2.72 µs | 2.67 µs to 2.76 µs |
-| parse, date, the same message again | 1.48 µs | 1.47 µs to 1.48 µs |
-| extractParams, date | 0.952 µs | 0.95 µs to 0.96 µs |
-| extractParams over a catalogue of 10,000 messages | 11.8 ms | 11.7 ms to 11.9 ms |
-| extractSelectors, plain text | 0.24 µs | 0.136 µs to 0.242 µs |
-| extractSelectors, one placeholder | 0.42 µs | 0.409 µs to 0.427 µs |
-| extractSelectors, plural | 2.31 µs | 2.28 µs to 2.39 µs |
-| extractSelectors, select | 1.78 µs | 1.75 µs to 1.82 µs |
-| extractSelectors, number | 0.573 µs | 0.563 µs to 0.58 µs |
-| extractSelectors, date | 0.521 µs | 0.51 µs to 0.531 µs |
-| extractSelectors over a catalogue of 10,000 messages | 9.34 ms | 9.32 ms to 9.4 ms |
+| parser(options) | 0.222 µs | 0.215 µs to 0.244 µs |
+| parse, plain text, a message parsed for the first time | 0.14 µs | 0.138 µs to 0.152 µs |
+| parse, plain text, the same message again | 0.136 µs | 0.133 µs to 0.147 µs |
+| extractParams, plain text | 0.175 µs | 0.165 µs to 0.277 µs |
+| parse, one placeholder, a message parsed for the first time | 2.82 µs | 2.65 µs to 3.6 µs |
+| parse, one placeholder, the same message again | 0.356 µs | 0.347 µs to 0.388 µs |
+| extractParams, one placeholder | 1.29 µs | 0.814 µs to 1.36 µs |
+| parse, plural, a message parsed for the first time | 3.64 µs | 3.56 µs to 3.69 µs |
+| parse, plural, the same message again | 1.02 µs | 0.996 µs to 1.06 µs |
+| extractParams, plural | 2.67 µs | 2.65 µs to 2.73 µs |
+| parse, select, a message parsed for the first time | 2.81 µs | 2.76 µs to 2.87 µs |
+| parse, select, the same message again | 0.37 µs | 0.36 µs to 0.382 µs |
+| extractParams, select | 2.5 µs | 2.47 µs to 2.53 µs |
+| parse, number, a message parsed for the first time | 2.54 µs | 2.49 µs to 2.62 µs |
+| parse, number, the same message again | 1.22 µs | 1.21 µs to 1.24 µs |
+| extractParams, number | 1.23 µs | 1.22 µs to 1.24 µs |
+| parse, date, a message parsed for the first time | 2.61 µs | 2.55 µs to 2.67 µs |
+| parse, date, the same message again | 1.44 µs | 1.43 µs to 1.45 µs |
+| extractParams, date | 1.06 µs | 1.05 µs to 1.08 µs |
+| extractParams over a catalogue of 10,000 messages | 13.3 ms | 13.2 ms to 13.4 ms |
+| extractSelectors, plain text | 0.256 µs | 0.246 µs to 0.273 µs |
+| extractSelectors, one placeholder | 0.557 µs | 0.487 µs to 0.928 µs |
+| extractSelectors, plural | 2.63 µs | 2.59 µs to 2.66 µs |
+| extractSelectors, select | 2.18 µs | 2.17 µs to 2.21 µs |
+| extractSelectors, number | 0.705 µs | 0.686 µs to 0.747 µs |
+| extractSelectors, date | 0.663 µs | 0.616 µs to 0.681 µs |
+| extractSelectors over a catalogue of 10,000 messages | 10.9 ms | 10.4 ms to 11.2 ms |
 
 ## Heap
 
@@ -59,6 +59,6 @@ Bytes of the JavaScript heap a parser holds, the same on every run of one Node v
 | Row | Median | Spread |
 | --- | ---: | --- |
 | JS heap held per parser built and dropped, from 200 to 600 parsers | 0 B/parser | 0 B/parser |
-| JS heap held per message parsed, from 2,502 to 4,998 messages | 957.9 B/message | 957.9 B/message |
+| JS heap held per message parsed, from 2,502 to 4,998 messages | 967.3 B/message | 967.3 B/message |
 | JS heap held per message parsed, from 60,000 to 100,002 messages | 0 B/message | 0 B/message |
 | JS heap held per parse of a message parsed before, over 40,000 parses | 0 B/parse | 0 B/parse |
